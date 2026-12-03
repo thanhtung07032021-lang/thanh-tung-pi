@@ -161,11 +161,17 @@
   .oluoi li.xong b { color:#E2C46B; }
   .oluoi li.tang { grid-column:span 2; background:#FFF8E1; border:2px dashed #C9A13F; color:#16402F; }
   .ls li b { color:var(--xanh2); }
+  .matmang { position:sticky; top:0; z-index:60; background:#B23A2E; color:#fff; padding:10px 16px; font-size:16px; line-height:1.45; }
+  .matmang.co { background:#2E7D5B; }
+  .ttlich { font-weight:700; margin:0 0 8px; }
+  .ttlich.xn { color:#2E7D5B; }
+  .ttlich.huy { color:#B23A2E; }
   footer { text-align:center; color:var(--phu); font-size:14px; padding:20px 16px 8px; }
 </style>
 </head>
 <body>
 
+<div id="matmang" role="status" aria-live="polite" class="an"></div>
 <div id="noidung"></div>
 
 <nav class="duoi" aria-label="Chuyển trang">
@@ -253,7 +259,32 @@ function taiPhieuSheet() {
 }
 /* ===== Tích điểm: mỗi lần đến 1 điểm; 10 điểm đổi giác hơi, 20 điểm đổi bấm huyệt toàn thân (từ 24/11/2026) ===== */
 var MOC_DIEM = [[10, 'một lần giác hơi', '1 lần giác hơi'], [20, 'một buổi bấm huyệt toàn thân', '1 buổi bấm huyệt toàn thân']];
-function luatDiem() { return '<p>Mỗi lần đến làm dịch vụ, bạn được 1 điểm.</p><ul class="gia"><li><span>Đổi 1 lần giác hơi</span><b>10 điểm</b></li><li><span>Đổi 1 buổi bấm huyệt toàn thân</span><b>20 điểm</b></li><li><span>Phiếu liệu trình</span><b>10 buổi tặng 1</b></li></ul><p>Khi đến cơ sở, bạn báo kỹ thuật viên muốn đổi điểm.</p>'; }
+/* ===== Bản 3.5: cài đặt chung đọc từ Google Sheet, tab CauHinh (cột A: tên, cột B: giá trị). Đổi ở Sheet là app tự đổi, không cần ra bản mới. ===== */
+var CAI = { gio_mo: 8, gio_dong: 19, gio_dong_cn: 17, diem_giachoi: 10, diem_toanthan: 20, coso2: '', thongbao_nhanh: '' };
+function apCaiDat(hang) {
+  if (!hang) return;
+  hang.forEach(function (r) {
+    var k = String(r[0] || '').trim(), v = String(r[1] == null ? '' : r[1]).trim();
+    if (!(k in CAI)) return;
+    if (typeof CAI[k] === 'number') { var so = parseFloat(v.replace(',', '.')); if (!isNaN(so) && so > 0 && so < 100) CAI[k] = so; }
+    else CAI[k] = v;
+  });
+  MOC_DIEM[0][0] = CAI.diem_giachoi; MOC_DIEM[1][0] = CAI.diem_toanthan;
+}
+function chuDiem() { return 'Đủ ' + CAI.diem_giachoi + ' điểm đổi 1 lần giác hơi, đủ ' + CAI.diem_toanthan + ' điểm đổi 1 buổi bấm huyệt toàn thân.'; }
+function chuGio() { return '<p>Mở cửa tất cả các ngày trong tuần.</p><p>Thứ Hai đến thứ Bảy: ' + docGio(CAI.gio_mo, 0) + ' đến ' + docGio(CAI.gio_dong, 0) + '.</p><p>Chủ nhật: ' + docGio(CAI.gio_mo, 0) + ' đến ' + docGio(CAI.gio_dong_cn, 0) + '.</p>'; }
+function khoiCoSo2() { return CAI.coso2 ? '<section class="the"><h2>Cơ sở 2</h2><p>' + CAI.coso2 + '</p><a class="nut phu" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(CAI.coso2) + '">Chỉ đường đến cơ sở 2</a></section>' : ''; }
+function khoiTinNhanh() { return CAI.thongbao_nhanh ? '<section class="khoi" aria-label="Thông báo của cơ sở"><div class="the" role="note" style="margin:0;border-left:5px solid #B23A2E"><b>Thông báo:</b> ' + CAI.thongbao_nhanh + '</div></section>' : ''; }
+function taiCaiDat() {
+  docGoogle(BANG_THONG_BAO_ID, 'CauHinh', 'A1:B40', function (hang) {
+    if (!hang || !hang.length) return;
+    ghiJSON('tt_caidat', hang); apCaiDat(hang);
+    var h = (location.hash || '#/').slice(2).split('/')[0]; if (h === '' || h === 'lienhe' || h === 'thongtin' || h === 'taikhoan' || h === 'moidangky' || h === 'huongdan') veTrang();
+  });
+}
+var BANG_THONG_BAO_ID = '1u4ACJQul8zkTN3kb-5aYZVN3bKeqIrz5hjlT2y1n7Yc';
+try { apCaiDat(JSON.parse(localStorage.getItem('tt_caidat'))); } catch (e) {}
+function luatDiem() { return '<p>Mỗi lần đến làm dịch vụ, bạn được 1 điểm.</p><ul class="gia"><li><span>Đổi 1 lần giác hơi</span><b>' + CAI.diem_giachoi + ' điểm</b></li><li><span>Đổi 1 buổi bấm huyệt toàn thân</span><b>' + CAI.diem_toanthan + ' điểm</b></li><li><span>Phiếu liệu trình</span><b>10 buổi tặng 1</b></li></ul><p>Khi đến cơ sở, bạn báo kỹ thuật viên muốn đổi điểm.</p>'; }
 function taiDiemSheet() {
   var tv = docTV(), o = document.getElementById('diem'); if (!tv || !o) return;
   o.innerHTML = '<h2>Phiếu tích điểm</h2><p>Đang tải điểm...</p>';
@@ -292,8 +323,8 @@ function taiDiem() {
   var khoa = khoaSDT(tv.sdt);
   layKhach(khoa, function (loi, r) {
     if (!document.getElementById('diem')) return;
-    if (!loi && !r) { taoTheTuDong(tv.ten, tv.sdt, function () {}); }
-    if (loi || !r) { taiDiemSheet(); taiPhieuSheet(); return; }
+    if (loi) { o.innerHTML = '<h2>Phiếu tích điểm</h2><p>Chưa tải được điểm. ' + loi + '</p><button class="nut phu" type="button" onclick="taiDiem()">Thử lại</button>'; return; }
+    if (!r) { taoTheTuDong(tv.ten, tv.sdt, function () {}); veDiem(o, 0); taiPhieuSheet(); return; }
     veDiem(o, r.k.diem || 0);
     if (r.k.phieu && r.k.phieu.tong) vePhieuFS(r.k.phieu); else taiPhieuSheet();
     layLichSu(khoa, function (l2, ds) { veLichSu(l2, ds || []); });
@@ -422,13 +453,39 @@ var DICH_VU = [
 ];
 var GIA_THEM = [['Châm cứu', '300.000 đồng'], ['Châm cứu kết hợp bấm huyệt', '400.000 đồng']];
 function dongGia() { return DICH_VU.map(function (d) { return '<li><span>' + d.ten + '</span><b>' + d.gia + '</b></li>'; }).concat(GIA_THEM.map(function (g) { return '<li><span>' + g[0] + '</span><b>' + g[1] + '</b></li>'; })).join(''); }
+function dinhGia(v) {
+  var n = String(v).replace(/[^\d]/g, '');
+  if (!n) return String(v).trim();
+  if (+n < 1000) n = String(+n * 1000);
+  return n.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đồng';
+}
+function apBangGia(hang) {
+  var doi = false;
+  if (!hang || !hang.length) return false;
+  hang.forEach(function (r) {
+    var id = String(r[0] || '').trim(), gia = String(r[2] || '').trim();
+    if (!id || !/\d/.test(gia)) return;
+    var g = dinhGia(gia), d = timDV(id);
+    if (d) { if (d.gia !== g) { d.gia = g; doi = true; } return; }
+    var i = id === 'chamcuu' ? 0 : (id === 'chamcuubh' ? 1 : -1);
+    if (i >= 0 && GIA_THEM[i][1] !== g) { GIA_THEM[i][1] = g; doi = true; }
+  });
+  return doi;
+}
+function taiBangGia() {
+  docGoogle(BANG_THONG_BAO, 'BangGia', 'A2:C30', function (hang) {
+    if (!hang || !hang.length) return;
+    ghiJSON('tt_banggia', hang);
+    if (apBangGia(hang)) { var h = (location.hash || '#/').slice(2).split('/')[0]; if (h === '' || h === 'dv' || h === 'lienhe' || h === 'thongtin') veTrang(); }
+  });
+}
 var LUU_Y = ['Phụ nữ đang mang thai','Đang sốt, cảm cúm','Có vết thương hở, bệnh ngoài da ở vùng cần làm','Đang dùng thuốc chống đông, hoặc có bệnh tim, huyết áp'];
 
 /* ===== Tiện ích ===== */
-function hoatDong(now) { var h = now.getHours() + now.getMinutes() / 60, dong = now.getDay() === 0 ? 17 : 19; return { mo: h >= 8 && h < dong, dong: dong }; }
+function hoatDong(now) { var h = now.getHours() + now.getMinutes() / 60, dong = now.getDay() === 0 ? CAI.gio_dong_cn : CAI.gio_dong; return { mo: h >= CAI.gio_mo && h < dong, dong: dong }; }
 function buoi(h) { return h < 12 ? 'sáng' : (h === 12 ? 'trưa' : (h < 18 ? 'chiều' : 'tối')); }
 function docGio(h, m) { return (h > 12 ? h - 12 : h) + ' giờ' + (m ? ' ' + m : '') + ' ' + buoi(h); }
-function trangThai() { var t = hoatDong(new Date()); return t.mo ? '<span id="trangthai">Đang mở cửa, đến ' + docGio(t.dong, 0) + '</span>' : '<span id="trangthai" class="dong">Đã đóng cửa, mở lại lúc 8 giờ sáng</span>'; }
+function trangThai() { var t = hoatDong(new Date()); return t.mo ? '<span id="trangthai">Đang mở cửa, đến ' + docGio(t.dong, 0) + '</span>' : '<span id="trangthai" class="dong">Đã đóng cửa, mở lại lúc ' + docGio(CAI.gio_mo, 0) + '</span>'; }
 function timDV(id) { for (var i = 0; i < DICH_VU.length; i++) if (DICH_VU[i].id === id) return DICH_VU[i]; return null; }
 var KM_HET_HAN = new Date(2026, 10, 21);
 function coKM() { return new Date() < KM_HET_HAN; }
@@ -442,6 +499,7 @@ function nutChuong() {
 function trangChu() {
   var tv = docTV();
   var s = '<header class="dau">' + nutChuong() + '<p class="chao">' + (tv ? 'Xin chào <b>' + tv.ten + '</b>, chào mừng đến với' : 'Chào mừng bạn đến với') + '</p><div class="logo-dau"><img src="anh/logo.png" alt="Logo Thanh Tùng"><h1>Xoa bóp Bấm huyệt Thanh Tùng</h1></div>' + trangThai() + '</header><main>';
+  s += khoiTinNhanh();
   var gan = lichGan();
   if (gan) s += '<section class="khoi" aria-label="Nhắc lịch hẹn"><a class="nhac" href="#/thongbao"><b>Nhắc lịch hẹn</b>Bạn có lịch ' + gan.dv + ' lúc ' + gan.gio + ', ' + tenNgay(gan) + '. Địa chỉ: 128/31 Lê Đức Thọ, Phường An Nhơn.</a></section>';
   s += '<section class="khoi" aria-labelledby="h-tienich"><h2 id="h-tienich" class="an">Tiện ích nhanh</h2><div class="tienich">' +
@@ -450,7 +508,7 @@ function trangChu() {
     oTienIch('#/thanhtoan', 'Quét QR trả tiền', '<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="#E9A93B" stroke-width="2.4"/><path d="M5.5 5.5h2v2h-2zM16.5 5.5h2v2h-2zM5.5 16.5h2v2h-2zM14 14h3v3h-3zM18 18h3v3h-3z" fill="#B23A2E"/>') +
     oTienIch(MAPS, 'Chỉ đường', '<path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z" fill="#D9463A"/><circle cx="12" cy="9" r="2.6" fill="#fff"/>') +
     '</div></section>';
-  s += '<section class="khoi" aria-label="Thẻ thành viên"><a class="tvkm" href="' + (tv ? '#/taikhoan' : '#/taikhoan/dangky') + '"><span class="nhan2">THẺ THÀNH VIÊN</span><b>' + (tv ? 'Xem điểm và phiếu liệu trình của bạn' : 'Đăng ký 30 giây, tích điểm đổi quà') + '</b><p>Mỗi lần đến tích 1 điểm. Đủ 10 điểm đổi 1 lần giác hơi, đủ 20 điểm đổi 1 buổi bấm huyệt toàn thân.</p><span class="nho">' + (tv ? 'Mở thẻ của tôi' : 'Đăng ký ngay') + '</span></a></section>';
+  s += '<section class="khoi" aria-label="Thẻ thành viên"><a class="tvkm" href="' + (tv ? '#/taikhoan' : '#/taikhoan/dangky') + '"><span class="nhan2">THẺ THÀNH VIÊN</span><b>' + (tv ? 'Xem điểm và phiếu liệu trình của bạn' : 'Đăng ký 30 giây, tích điểm đổi quà') + '</b><p>Mỗi lần đến tích 1 điểm. ' + chuDiem() + '</p><span class="nho">' + (tv ? 'Mở thẻ của tôi' : 'Đăng ký ngay') + '</span></a></section>';
   if (coKM()) s += '<section class="khoi" aria-label="Khuyến mãi"><a class="km" href="#/khuyenmai"><b>Tri ân thầy cô 20/11</b><p>Tặng giác hơi khi bấm huyệt toàn thân, từ 13/11 đến 20/11.</p><span class="nho">Xem chi tiết</span>' + KM_HINH + '</a></section>';
   s += '<section class="khoi" aria-labelledby="h-dv"><h2 id="h-dv">Dịch vụ</h2><div class="luoi">';
   DICH_VU.forEach(function (d) {
@@ -458,7 +516,7 @@ function trangChu() {
   });
   s += '</div></section>';
   s += '<section class="khoi" aria-labelledby="h-coso"><h2 id="h-coso">Hình ảnh tại cơ sở</h2><div class="cuon">' + ANH_CO_SO.map(function (a) { return '<figure><img src="' + a[0] + '" alt="' + a[1] + '" loading="lazy"><figcaption aria-hidden="true">' + a[1] + '</figcaption></figure>'; }).join('') + '</div></section>';
-  s += '<section class="khoi" aria-labelledby="h-gio"><h2 id="h-gio">Giờ mở cửa</h2><div class="the" style="margin:0"><p>Thứ Hai đến thứ Bảy: 8 giờ sáng đến 7 giờ tối.</p><p>Chủ nhật: 8 giờ sáng đến 5 giờ chiều.</p></div></section>';
+  s += '<section class="khoi" aria-labelledby="h-gio"><h2 id="h-gio">Giờ mở cửa</h2><div class="the" style="margin:0">' + chuGio() + '</div></section>';
   s += '<section class="khoi"><a class="nutHD" href="#/huongdan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2E7D5B"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2.9-1.2 1.8v.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.3" fill="#fff"/></svg><span>Hướng dẫn sử dụng app<small>Cách đặt lịch, trả tiền, dùng thẻ thành viên</small></span></a></section>';
   s += '</main><footer>Đội ngũ kỹ thuật viên giàu kinh nghiệm, được đào tạo bài bản tại Viện Y học Dân tộc, Đại học Y Dược và các trường y học cổ truyền.</footer>';
   return s;
@@ -504,9 +562,9 @@ function trangHuongDan() {
     ['Xem dịch vụ và bảng giá', ['Ở Trang chủ, mục Dịch vụ có 6 ô. Chạm vào một ô để xem giá, lợi ích và các bước làm.', 'Bảng giá đầy đủ có ở trang Liên hệ và trang Thanh toán.']],
     ['Trả tiền bằng mã QR', ['Bấm Thanh toán ở thanh dưới cùng để mở mã VietQR của cơ sở.', 'Chụp màn hình, mở ứng dụng ngân hàng, chọn Quét QR rồi chọn ảnh vừa chụp.', 'Nhập số tiền, chuyển xong thì gửi ảnh biên lai qua Zalo cho cơ sở.']],
     ['Thẻ thành viên và phiếu liệu trình', ['Bấm Tài khoản, chọn Đăng ký. Nhập họ tên, số điện thoại, email và mật khẩu từ 6 ký tự.', 'Đăng ký xong, app hiện thẻ thành viên có mã QR. Đến cơ sở, bạn đưa mã này cho kỹ thuật viên.', 'Nếu bạn có phiếu 10 buổi, phiếu hiện ngay dưới thẻ, ghi rõ đã làm bao nhiêu buổi.', 'Đổi điện thoại thì đăng nhập lại bằng email và mật khẩu cũ.']],
-    ['Tích điểm đổi quà', ['Đăng ký thành viên bằng đúng số điện thoại bạn dùng khi đến cơ sở.', 'Mỗi lần đến làm dịch vụ, bạn được 1 điểm. Điểm hiện ở trang Tài khoản.', '10 điểm đổi 1 lần giác hơi, 20 điểm đổi 1 buổi bấm huyệt toàn thân. Khi đến, bạn báo kỹ thuật viên muốn đổi điểm.']],
+    ['Tích điểm đổi quà', ['Đăng ký thành viên bằng đúng số điện thoại bạn dùng khi đến cơ sở.', 'Mỗi lần đến làm dịch vụ, bạn được 1 điểm. Điểm hiện ở trang Tài khoản.', chuDiem() + ' Khi đến, bạn báo kỹ thuật viên muốn đổi điểm.']],
     ['Gọi, nhắn Zalo, chỉ đường', ['Ở Trang chủ có 4 nút tròn: Gọi ngay, Nhắn Zalo, Quét QR trả tiền và Chỉ đường.', 'Chỉ đường mở Google Maps, dẫn bạn tới 128/31 Lê Đức Thọ, Phường An Nhơn.']],
-    ['Nhắc lịch và ưu đãi', ['Bấm nút Thông báo ở góc trên Trang chủ. Con số bên cạnh là số mục mới.', 'Mỗi lần bạn gửi lịch hẹn, app tự ghi lại. Trước ngày hẹn, Trang chủ hiện dòng Nhắc lịch hẹn.', 'Muốn điện thoại báo chuông, bấm Thêm vào lịch điện thoại, rồi bấm Lưu trong ứng dụng Lịch.', 'Ưu đãi mới của cơ sở hiện trong mục Ưu đãi. Ưu đãi bạn chưa xem có chữ Mới.']],
+    ['Nhắc lịch và ưu đãi', ['Bấm nút Thông báo ở góc trên Trang chủ. Con số bên cạnh là số mục mới.', 'Mỗi lần bạn gửi lịch hẹn, app tự ghi lại và cho biết lịch đang chờ hay cơ sở đã xác nhận.', 'Khi bạn cho phép thông báo, điện thoại tự báo vào tối hôm trước, 2 giờ trước giờ hẹn, khi cơ sở xác nhận lịch, và khi có ưu đãi mới.', 'Nếu đã đăng nhập thành viên, lịch hẹn vẫn còn khi bạn cài lại app.', 'Ưu đãi mới của cơ sở hiện trong mục Ưu đãi. Ưu đãi bạn chưa xem có chữ Mới.']],
     ['Dùng với TalkBack', ['Vuốt sang phải để nghe lần lượt từng mục, chạm hai lần để chọn.', 'Mỗi trang có nút Quay lại ở trên cùng. Thanh dưới cùng có 5 mục: Trang chủ, Đặt lịch, Thanh toán, Liên hệ, Tài khoản.', 'Nếu máy để chữ cỡ lớn, chữ trong app cũng lớn theo.']],
     ['Quên mật khẩu', ['Ở trang Đăng nhập, bấm Quên mật khẩu, nhập email rồi bấm Gửi.', 'Mở thư trong hộp thư, bấm đường link để đặt mật khẩu mới. Nhớ xem cả mục Thư rác.', 'Nếu không nhận được thư, bạn gọi cơ sở để được hỗ trợ.']]
   ];
@@ -519,13 +577,25 @@ function trangHuongDan() {
   return s;
 }
 
+function trangThongTin() {
+  var s = thanhTren('Thông tin cho khách');
+  s += '<section class="the"><h2>Xoa bóp Bấm huyệt Y học cổ truyền Thanh Tùng</h2><p>Cảm ơn bạn đã là khách của cơ sở. Dưới đây là những thông tin bạn cần biết.</p></section>';
+  s += '<section class="the"><h2>Liên hệ và đặt lịch</h2><p>Địa chỉ: ' + DIA_CHI + '.</p><p>Điện thoại và Zalo: ' + SDT_DOC + '.</p><div class="ganday"><a class="nut chinh" href="#/datlich">Đặt lịch trong app</a><a class="nut phu" href="tel:' + SDT + '">Gọi ' + SDT_DOC + '</a><a class="nut phu" href="https://zalo.me/' + SDT + '">Nhắn Zalo</a><a class="nut phu" href="' + MAPS + '">Chỉ đường bằng Google Maps</a></div></section>';
+  s += '<section class="the"><h2>Giờ mở cửa</h2>' + chuGio() + '</section>' + khoiCoSo2();
+  s += '<section class="the"><h2>Dịch vụ và giá</h2><ul class="gia">' + dongGia() + '</ul><p style="margin-top:10px">Phiếu liệu trình: mua 10 buổi, tặng thêm 1 buổi.</p></section>';
+  s += '<section class="the"><h2>Thẻ thành viên và tích điểm</h2><p>Mỗi lần đến làm dịch vụ, bạn được 1 điểm. ' + chuDiem() + '</p><p>Khi đến cơ sở, bạn đọc số điện thoại hoặc mã thành viên cho kỹ thuật viên để cộng điểm và ghi buổi. Điểm và số buổi còn lại xem trong mục Tài khoản của app.</p></section>';
+  s += '<section class="the"><h2>Thanh toán</h2><p>Cơ sở nhận tiền mặt và chuyển khoản VietQR, ngân hàng VietinBank, chủ tài khoản Nguyen Van Tung. Mã QR có tại quầy và trong mục Thanh toán của app.</p><a class="nut phu" href="#/thanhtoan">Mở mã QR thanh toán</a></section>';
+  s += '<section class="the"><h2>Trước khi trị liệu, bạn báo kỹ thuật viên nếu</h2><ul class="loi">' + LUU_Y.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '<li>Vừa phẫu thuật, hoặc có bệnh tiểu đường</li></ul></section>';
+  s += '<section class="the"><h2>Đánh giá cơ sở</h2><p>Nếu hài lòng, bạn giúp cơ sở một đánh giá trên Google.</p><a class="nut do" href="' + DANH_GIA + '">Viết đánh giá trên Google</a></section>';
+  return s;
+}
 function trangLienHe() {
   var s = thanhTren('Liên hệ');
   s += '<div class="hero anh"><img src="anh/mattien.jpg" alt="Mặt tiền cơ sở Thanh Tùng, có bảng hiệu và cây xanh trước cửa"></div>';
-  s += '<section class="the"><h2>Địa chỉ</h2><p>' + DIA_CHI + '</p></section>';
+  s += '<section class="the"><h2>Địa chỉ</h2><p>' + DIA_CHI + '</p></section>' + khoiCoSo2() + '<section class="the"><h2>Chính sách quyền riêng tư</h2><p>Cách cơ sở dùng và bảo vệ thông tin của bạn, cách xóa tài khoản.</p><a class="nut phu" href="https://thanhtung07032021-lang.github.io/thanh-tung-pi/privacy.html">Đọc chính sách quyền riêng tư</a></section>';
   s += '<section class="the"><h2>Bảng giá</h2><ul class="gia">' + dongGia() + '</ul></section>';
-  s += '<div class="ganday"><a class="nut chinh" href="tel:' + SDT + '">Gọi cơ sở: ' + SDT_DOC + '</a><a class="nut phu" href="https://zalo.me/' + SDT + '">Nhắn Zalo cho cơ sở</a><a class="nut phu" href="https://m.me/' + FB_PAGE + '">Nhắn Messenger cho cơ sở</a><a class="nut phu" href="' + MAPS + '">Chỉ đường bằng Google Maps</a><a class="nut phu" href="' + WEB + '">Xem trang web của cơ sở</a><a class="nut do" href="' + DANH_GIA + '">Viết đánh giá trên Google</a><a class="nut phu" href="#/huongdan">Hướng dẫn sử dụng app</a></div>';
-  s += '<footer>Khi gửi lịch thẳng đến cơ sở, họ tên, số điện thoại và lịch hẹn được gửi về Google Sheet và Google Lịch của cơ sở để sắp xếp lịch. Nếu đăng ký thành viên, email, họ tên và số điện thoại được lưu trên hệ thống đăng nhập Firebase của Google. Phiên bản 3.2.</footer>';
+  s += '<div class="ganday"><a class="nut chinh" href="tel:' + SDT + '">Gọi cơ sở: ' + SDT_DOC + '</a><a class="nut phu" href="https://zalo.me/' + SDT + '">Nhắn Zalo cho cơ sở</a><a class="nut phu" href="https://m.me/' + FB_PAGE + '">Nhắn Messenger cho cơ sở</a><a class="nut phu" href="' + MAPS + '">Chỉ đường bằng Google Maps</a><a class="nut phu" href="' + WEB + '">Xem trang web của cơ sở</a><a class="nut do" href="' + DANH_GIA + '">Viết đánh giá trên Google</a><a class="nut phu" href="#/thongtin">Thông tin cho khách</a><a class="nut phu" href="#/huongdan">Hướng dẫn sử dụng app</a></div>';
+  s += '<footer>Khi gửi lịch thẳng đến cơ sở, họ tên, số điện thoại và lịch hẹn được gửi về Google Sheet và Google Lịch của cơ sở để sắp xếp lịch. Nếu đăng ký thành viên, email, họ tên và số điện thoại được lưu trên hệ thống đăng nhập Firebase của Google. Lịch hẹn gửi qua app cũng được lưu trên Firebase của Google để cơ sở xác nhận và app báo lại cho bạn. Phiên bản 3.4.</footer>';
   return s;
 }
 
@@ -603,7 +673,7 @@ function trangTaiKhoan(che) {
     s = thanhTren('Sửa thông tin') + '<section class="the">' + oNhap('tvten', 'Họ tên', 'text', 'autocomplete="name"', '', tv.ten) + oNhap('tvsdt', 'Số điện thoại', 'tel', 'inputmode="tel" autocomplete="tel"', '', tv.sdt) +
       '<div style="height:14px"></div><button class="nut chinh" id="nutluu" type="button" onclick="luuSua()">Lưu thông tin</button><div id="thongbao" role="alert" class="an"></div></section>';
   } else if (che === 'dangky') {
-    s = thanhTren('Đăng ký thành viên') + '<section class="tvkm" style="margin:14px 16px 0"><span class="nhan2">THẺ THÀNH VIÊN</span><b>Đăng ký 30 giây, tích điểm đổi quà</b><p>Mỗi lần đến tích 1 điểm. 10 điểm đổi 1 lần giác hơi. 20 điểm đổi 1 buổi bấm huyệt toàn thân. Phiếu liệu trình 10 buổi tặng 1 buổi.</p></section><section class="the"><p>Tạo tài khoản để có thẻ thành viên, xem điểm, phiếu liệu trình và đăng nhập lại trên máy khác. Bạn nhập đúng số điện thoại dùng khi đến cơ sở.</p>' +
+    s = thanhTren('Đăng ký thành viên') + '<section class="tvkm" style="margin:14px 16px 0"><span class="nhan2">THẺ THÀNH VIÊN</span><b>Đăng ký 30 giây, tích điểm đổi quà</b><p>Mỗi lần đến tích 1 điểm. ' + chuDiem() + ' Phiếu liệu trình 10 buổi tặng 1 buổi.</p></section><section class="the"><p>Tạo tài khoản để có thẻ thành viên, xem điểm, phiếu liệu trình và đăng nhập lại trên máy khác. Bạn nhập đúng số điện thoại dùng khi đến cơ sở.</p>' +
       oNhap('tvten', 'Họ tên', 'text', 'autocomplete="name"', 'Ví dụ: Nguyễn Văn An') +
       oNhap('tvsdt', 'Số điện thoại', 'tel', 'inputmode="tel" autocomplete="tel"', 'Ví dụ: 0909 123 456') +
       oNhap('tvemail', 'Email', 'email', 'inputmode="email" autocomplete="email" autocapitalize="off"', 'Ví dụ: ten@gmail.com') +
@@ -722,11 +792,16 @@ function khoiMoiDK(lon) {
     '<button class="nut phu" type="button" onclick="chiaSeDK()">Gửi link đăng ký qua Zalo, Messenger</button>' + (lon ? '' : '<a class="nut phu" href="#/moidangky">Mở mã QR cỡ lớn để khách quét</a>') + '<div id="tbchiase" role="status"></div></section>';
 }
 function chiaSeDK() {
-  var nd = 'Mời bạn đăng ký thẻ thành viên Xoa bóp Bấm huyệt Thanh Tùng. Mỗi lần đến tích 1 điểm, 10 điểm đổi 1 lần giác hơi, 20 điểm đổi 1 buổi bấm huyệt toàn thân. Đăng ký tại: ' + LINK_DK;
+  var nd = 'Mời bạn đăng ký thẻ thành viên Xoa bóp Bấm huyệt Thanh Tùng. Mỗi lần đến tích 1 điểm. ' + chuDiem() + ' Đăng ký tại: ' + LINK_DK;
   if (navigator.share) { navigator.share({ title: 'Thẻ thành viên Thanh Tùng', text: nd }).catch(function () {}); return; }
   var t = document.getElementById('tbchiase'); if (t) t.textContent = chep(nd) ? 'Đã chép lời mời và link. Bạn mở Zalo hoặc Messenger, giữ vào ô nhập tin rồi chọn Dán.' : nd;
 }
-function trangMoiDK() { return thanhTren('Mời đăng ký thành viên') + khoiMoiDK(true) + '<section class="tvkm" style="margin:14px 16px 0"><span class="nhan2">THẺ THÀNH VIÊN</span><b>Đăng ký 30 giây, tích điểm đổi quà</b><p>Mỗi lần đến tích 1 điểm. 10 điểm đổi 1 lần giác hơi. 20 điểm đổi 1 buổi bấm huyệt toàn thân.</p></section>'; }
+function khoiPoster() { return '<section class="the" style="text-align:center"><h2>Mời đăng ký thành viên</h2>' +
+    '<img src="anh/poster-thanh-vien.jpg" alt="Áp phích mời đăng ký thành viên Thanh Tùng, có mã QR đăng ký" style="width:100%;max-width:420px;height:auto;border-radius:12px;display:block;margin:8px auto" loading="lazy">' +
+    '<p>Tham gia cộng đồng chăm sóc sức khỏe cùng Thanh Tùng.</p><h3 style="margin:12px 0 6px">Quyền lợi khi trở thành thành viên</h3><ul class="loi" style="text-align:left">' +
+    '<li>Dễ dàng quét mã bằng camera hoặc Zalo.</li><li>Nhận thông tin ưu đãi, khuyến mãi hấp dẫn.</li><li>Cập nhật kiến thức sức khỏe, chăm sóc đời sống.</li><li>Không bỏ lỡ các chương trình đặc biệt.</li></ul>' +
+    '<p>Chỉ vài giây là trở thành thành viên. Cùng Thanh Tùng lan tỏa giá trị tốt đẹp, vì một cuộc sống khỏe mạnh, hạnh phúc hơn.</p></section>'; }
+function trangMoiDK() { return thanhTren('Mời đăng ký thành viên') + khoiPoster() + khoiMoiDK(true) + '<section class="tvkm" style="margin:14px 16px 0"><span class="nhan2">THẺ THÀNH VIÊN</span><b>Đăng ký 30 giây, tích điểm đổi quà</b><p>Mỗi lần đến tích 1 điểm. ' + chuDiem() + '</p></section>'; }
 function taoTheTuDong(ten, sdt, xong) {
   var k = { ten: ten, sdt: String(sdt).replace(/\D/g, ''), ma: 'TT' + String(sdt).replace(/\D/g, '').slice(-6), diem: 0, daTich: 0, daDoi: 0, ngayDangKy: ngayNay() };
   luuKhach(khoaSDT(sdt), k, '', function (loi, cap) { if (xong) xong(loi, k, cap); });
@@ -810,9 +885,10 @@ function trangNhanVien(che) {
   var q = quyenNV();
   if (!docTV()) return thanhTren('Màn hình nhân viên') + '<section class="the"><p>Bạn cần đăng nhập bằng tài khoản nhân viên.</p><a class="nut chinh" href="#/taikhoan">Đăng nhập</a></section>';
   if (!q) return thanhTren('Màn hình nhân viên') + '<section class="the" id="nvchua"><p>Đang kiểm tra quyền nhân viên...</p></section>';
-  var s = thanhTren(che === 'khach' ? 'Danh sách khách' : (che === 'quanly' ? 'Quản lý nhân viên' : 'Màn hình nhân viên'));
-  s += '<div class="ganday nvtab"><a class="nut ' + (!che ? 'chinh' : 'phu') + '" href="#/nhanvien">Tìm khách, ghi buổi</a><a class="nut ' + (che === 'khach' ? 'chinh' : 'phu') + '" href="#/nhanvien/khach">Danh sách khách</a>' + (q === 2 ? '<a class="nut ' + (che === 'quanly' ? 'chinh' : 'phu') + '" href="#/nhanvien/quanly">Quản lý nhân viên</a>' : '') + '<a class="nut phu" href="#/moidangky">Mã QR mời khách đăng ký</a></div>';
+  var s = thanhTren(che === 'khach' ? 'Danh sách khách' : (che === 'quanly' ? 'Quản lý nhân viên' : (che === 'lich' ? 'Lịch hẹn khách đặt' : 'Màn hình nhân viên')));
+  s += '<div class="ganday nvtab"><a class="nut ' + (!che ? 'chinh' : 'phu') + '" href="#/nhanvien">Tìm khách, ghi buổi</a><a class="nut ' + (che === 'lich' ? 'chinh' : 'phu') + '" href="#/nhanvien/lich">Lịch hẹn khách đặt</a><a class="nut ' + (che === 'khach' ? 'chinh' : 'phu') + '" href="#/nhanvien/khach">Danh sách khách</a>' + (q === 2 ? '<a class="nut ' + (che === 'quanly' ? 'chinh' : 'phu') + '" href="#/nhanvien/quanly">Quản lý nhân viên</a>' : '') + '<a class="nut phu" href="#/moidangky">Mã QR mời khách đăng ký</a></div>';
   if (che === 'khach') return s + '<section class="the" id="dskhach" aria-live="polite"><p>Đang tải danh sách khách...</p></section>';
+  if (che === 'lich') return s + '<section class="the" id="dslich" aria-live="polite"><p>Đang tải lịch hẹn...</p></section>';
   if (che === 'quanly') return s + '<section class="the"><h2>Thêm nhân viên</h2><p>Nhân viên tự đăng ký tài khoản trong app trước. Sau đó bạn nhập email nhân viên đó vào đây.</p>' +
     oNhap('nvemail', 'Email nhân viên', 'email', 'inputmode="email" autocapitalize="off"', 'Ví dụ: nhanvien@gmail.com') + oNhap('nvten', 'Tên nhân viên', 'text', '', 'Ví dụ: Mỹ') +
     '<div style="height:14px"></div><button class="nut chinh" id="nutthemnv" type="button" onclick="themNV()">Thêm nhân viên</button><div id="thongbao" role="alert" class="an"></div></section><section class="the" id="dsnv" aria-live="polite"><p>Đang tải danh sách nhân viên...</p></section>';
@@ -934,6 +1010,7 @@ function sauVeNhanVien(che) {
   if (document.getElementById('nvchua')) { kiemNV(function (q) { var o = document.getElementById('nvchua'); if (!o) return; if (q) veTrang(); else o.innerHTML = '<p>Tài khoản này chưa có quyền nhân viên. Bạn nhờ chủ cơ sở thêm email của bạn.</p>'; }); return; }
   if (che === 'khach') taiDSKhach();
   if (che === 'quanly') taiDSNV();
+  if (che === 'lich') taiDSLichNV();
 }
 
 /* ===== Đặt lịch ===== */
@@ -952,9 +1029,9 @@ function ganDatLich() {
 }
 function taoGio() {
   var sel = document.getElementById('gio'), i = +document.getElementById('ngay').value, now = new Date();
-  var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), dong = d.getDay() === 0 ? 17 : 19;
+  var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), dong = d.getDay() === 0 ? CAI.gio_dong_cn : CAI.gio_dong;
   sel.innerHTML = '';
-  for (var h = 8; h < dong; h++) for (var m = 0; m < 60; m += 30) {
+  for (var h = CAI.gio_mo; h < dong; h++) for (var m = 0; m < 60; m += 30) {
     if (i === 0 && (h + m / 60) <= (now.getHours() + now.getMinutes() / 60 + 0.5)) continue;
     var o = document.createElement('option'); o.textContent = docGio(h, m); o.setAttribute('data-h', h); o.setAttribute('data-m', m); sel.appendChild(o);
   }
@@ -1000,21 +1077,48 @@ function hai(n) { return (n < 10 ? '0' : '') + n; }
 function guiThang() {
   var nd = noiDung(); if (!nd) return;
   var url = diaChiNhanLich();
-  if (!url) { baoTin('Hiện chưa gửi thẳng được. Bạn dùng một trong các nút gửi bên dưới, hoặc gọi ' + SDT_DOC + '.'); document.getElementById('cachkhac').focus && document.getElementById('cachkhac').scrollIntoView(); return; }
   var ns = document.getElementById('ngay'), gs = document.getElementById('gio'), o = gs.options[gs.selectedIndex], now = new Date();
   var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (+ns.value));
   var du = { ten: document.getElementById('ten').value.trim(), sdt: document.getElementById('sdt').value.trim(), dv: document.getElementById('dichvu').value,
     ngay: d.getFullYear() + '-' + hai(d.getMonth() + 1) + '-' + hai(d.getDate()), gio: hai(+o.getAttribute('data-h')) + ':' + hai(+o.getAttribute('data-m')),
     so: document.getElementById('songuoi').value, ghichu: layGhiChu() };
+  du.t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), +o.getAttribute('data-h'), +o.getAttribute('data-m')).getTime();
   nutCho('nutguithang', true); baoTin('Đang gửi lịch hẹn...');
-  var x = new XMLHttpRequest(); x.open('POST', url); x.timeout = 25000;
-  x.onload = function () {
-    nutCho('nutguithang', false); var kq = null; try { kq = JSON.parse(x.responseText); } catch (e) {}
-    if (kq && kq.ok) { luuLichMoi(); baoTin('Đã gửi lịch hẹn đến cơ sở. Cơ sở sẽ gọi hoặc nhắn Zalo cho bạn để xác nhận. Cần gấp, bạn gọi ' + SDT_DOC + '.'); }
-    else baoTin((kq && kq.loi ? kq.loi : 'Chưa gửi được.') + ' Bạn thử gửi bằng tin nhắn SMS bên dưới.');
-  };
-  x.onerror = x.ontimeout = function () { nutCho('nutguithang', false); baoTin('Không kết nối được. Bạn kiểm tra mạng, hoặc gửi bằng tin nhắn SMS bên dưới.'); };
-  x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8'); x.send(JSON.stringify(du));
+  taoLichFS(du, function (ma) {
+    if (ma) du.ma = ma;
+    function xong(okSheet) {
+      nutCho('nutguithang', false);
+      if (ma || okSheet) {
+        luuLichMoi(ma);
+        baoTin(ma ? 'Đã gửi lịch hẹn đến cơ sở. Khi cơ sở xác nhận, app sẽ báo cho bạn. Bạn xem trạng thái trong mục Thông báo. Cần gấp, bạn gọi ' + SDT_DOC + '.'
+          : 'Đã gửi lịch hẹn đến cơ sở. Cơ sở sẽ gọi hoặc nhắn Zalo cho bạn để xác nhận. Cần gấp, bạn gọi ' + SDT_DOC + '.');
+        if (coApp('xinQuyen')) try { ThanhTungApp.xinQuyen(); } catch (e) {}
+      }
+    }
+    if (!url) { if (ma) xong(false); else { nutCho('nutguithang', false); baoTin('Chưa gửi được. Bạn thử gửi bằng tin nhắn SMS bên dưới, hoặc gọi ' + SDT_DOC + '.'); } return; }
+    var x = new XMLHttpRequest(); x.open('POST', url); x.timeout = 25000;
+    x.onload = function () {
+      var kq = null; try { kq = JSON.parse(x.responseText); } catch (e) {}
+      if (kq && kq.ok) xong(true);
+      else if (ma) xong(false);
+      else { nutCho('nutguithang', false); baoTin((kq && kq.loi ? kq.loi : 'Chưa gửi được.') + ' Bạn thử gửi bằng tin nhắn SMS bên dưới.'); }
+    };
+    x.onerror = x.ontimeout = function () { if (ma) xong(false); else { nutCho('nutguithang', false); baoTin('Không kết nối được. Bạn kiểm tra mạng, hoặc gửi bằng tin nhắn SMS bên dưới.'); } };
+    x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8'); x.send(JSON.stringify(du));
+  });
+}
+function taoLichFS(du, xong) {
+  var f = { ten: du.ten.slice(0, 70), sdt: du.sdt.slice(0, 18), dv: du.dv, ngay: du.ngay, gio: du.gio, so: String(du.so), ghichu: (du.ghichu || '').slice(0, 400), t: du.t, trangthai: 'cho', taoLuc: Date.now(), khoa: khoaSDT(du.sdt) };
+  function gui(tok) {
+    if (tok && _uid) f.uid = _uid;
+    var tr = {}; for (var k in f) tr[k] = veFS(f[k]);
+    var x = new XMLHttpRequest(); x.open('POST', FS + '/lichhen'); x.timeout = 15000;
+    x.setRequestHeader('Content-Type', 'application/json'); if (tok) x.setRequestHeader('Authorization', 'Bearer ' + tok);
+    x.onload = function () { var kq = null; try { kq = JSON.parse(x.responseText); } catch (e) {} xong(x.status === 200 && kq && kq.name ? kq.name.split('/').pop() : null); };
+    x.onerror = x.ontimeout = function () { xong(null); };
+    x.send(JSON.stringify({ fields: tr }));
+  }
+  if (docTV()) layToken(gui); else gui(null);
 }
 
 /* ===== Thông báo: nhắc lịch và ưu đãi ===== */
@@ -1051,12 +1155,14 @@ function soThongBao() {
   if (lichGan()) n++;
   return n;
 }
-function luuLichMoi() {
+function luuLichMoi(ma) {
   var ns = document.getElementById('ngay'), gs = document.getElementById('gio'), o = gs.options[gs.selectedIndex];
   if (!o || !o.getAttribute('data-h')) return;
   var now = new Date(), d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (+ns.value), +o.getAttribute('data-h'), +o.getAttribute('data-m'));
   var l = { t: d.getTime(), dv: document.getElementById('dichvu').value, gio: o.textContent, nguoi: document.getElementById('songuoi').value };
+  if (ma) { l.id = ma; l.tt = 'cho'; }
   var ds = dsLich().filter(function (x) { return x.t !== l.t; }); ds.push(l); ghiJSON('tt_lich', ds);
+  henNhacLich(l); guiTheoDoi();
   var k = document.getElementById('themlich');
   if (k) k.innerHTML = '<p style="margin:14px 0 8px">App đã lưu lịch này và sẽ nhắc ở Trang chủ trước ngày hẹn. Muốn điện thoại tự báo chuông, bạn bấm nút dưới đây.</p><a class="nut phu" href="' + linkLich(l) + '">Thêm vào lịch điện thoại để được nhắc</a>';
 }
@@ -1066,19 +1172,116 @@ function linkLich(l) {
     '&dates=' + f(l.t) + '/' + f(l.t + 3600000) + '&ctz=Asia/Ho_Chi_Minh&location=' + encodeURIComponent(DIA_CHI) +
     '&details=' + encodeURIComponent('Cơ sở Xoa bóp Bấm huyệt Thanh Tùng. Số người: ' + l.nguoi + '. Cần đổi lịch gọi ' + SDT_DOC + '.');
 }
-function xoaLich(t) { ghiJSON('tt_lich', dsLich().filter(function (x) { return x.t !== t; })); veTrang(); }
+function xoaLich(t) { if (coApp('huyLich')) try { ThanhTungApp.huyLich(t + 'a'); ThanhTungApp.huyLich(t + 'b'); } catch (e) {} ghiJSON('tt_lich', dsLich().filter(function (x) { return x.t !== t; })); guiTheoDoi(); veTrang(); }
+/* ===== Thông báo trên điện thoại (bản 3.3) ===== */
+function coApp(ten) { return !!(window.ThanhTungApp && typeof window.ThanhTungApp[ten] === 'function'); }
+function henNhacLich(l) {
+  if (!coApp('henLich')) return;
+  try {
+    var dl = new Date(l.t), toi = new Date(dl.getFullYear(), dl.getMonth(), dl.getDate() - 1, 19, 0).getTime(), truoc = l.t - 2 * 3600000, bay = Date.now() + 60000;
+    if (toi > bay) ThanhTungApp.henLich(l.t + 'a', String(toi), 'Nhắc lịch hẹn ngày mai', 'Bạn có lịch ' + l.dv.toLowerCase() + ' lúc ' + l.gio + ', ' + tenNgay({ t: l.t }) + ' tại 128/31 Lê Đức Thọ, Phường An Nhơn. Cần đổi giờ, bạn gọi ' + SDT_DOC + '.');
+    if (truoc > bay) ThanhTungApp.henLich(l.t + 'b', String(truoc), 'Còn 2 giờ nữa đến lịch hẹn', 'Lịch ' + l.dv.toLowerCase() + ' lúc ' + l.gio + ' tại 128/31 Lê Đức Thọ, Phường An Nhơn. Cần đổi giờ, bạn gọi ' + SDT_DOC + '.');
+  } catch (e) {}
+}
+function guiTheoDoi() {
+  if (!coApp('theoDoi')) return;
+  try { ThanhTungApp.theoDoi(dsLich().filter(function (l) { return l.id && (!l.tt || l.tt === 'cho'); }).map(function (l) { return l.id; }).join(',')); } catch (e) {}
+}
+function chuTT(l) {
+  if (!l.id) return 'App ghi lại lịch này khi bạn gửi. Cơ sở sẽ nhắn hoặc gọi để xác nhận.';
+  if (l.tt === 'xacnhan') return 'Cơ sở đã xác nhận lịch này.' + (l.ghi ? ' Lời nhắn của cơ sở: ' + l.ghi : '');
+  if (l.tt === 'huy') return 'Cơ sở chưa nhận được lịch này.' + (l.ghi ? ' Lời nhắn của cơ sở: ' + l.ghi + '.' : '') + ' Bạn gọi cơ sở để chọn giờ khác.';
+  return 'Đang chờ cơ sở xác nhận. Khi có kết quả, app sẽ báo cho bạn.';
+}
+function lopTT(l) { return 'ttlich' + (l.tt === 'xacnhan' ? ' xn' : (l.tt === 'huy' ? ' huy' : '')); }
+function taiTrangThaiLich(xong) {
+  var ds = docJSON('tt_lich', []), con = 0, doi = false;
+  ds.forEach(function (l) { if (l.id) con++; });
+  if (!con) { if (xong) xong(false); return; }
+  function mot() { if (--con > 0) return; if (doi) { ghiJSON('tt_lich', ds); guiTheoDoi(); } if (xong) xong(doi); }
+  ds.forEach(function (l) {
+    if (!l.id) return;
+    var x = new XMLHttpRequest(); x.open('GET', FS + '/lichhen/' + l.id); x.timeout = 15000;
+    x.onload = function () {
+      if (x.status === 200) try {
+        var f = docTruong(JSON.parse(x.responseText).fields || {});
+        if (f.trangthai && (f.trangthai !== l.tt || (f.ghichuCS || '') !== (l.ghi || ''))) { l.tt = f.trangthai; l.ghi = f.ghichuCS || ''; doi = true; }
+        if (coApp('daBiet')) ThanhTungApp.daBiet(l.id, l.tt || 'cho');
+      } catch (e) {}
+      mot();
+    };
+    x.onerror = x.ontimeout = mot; x.send();
+  });
+}
+function khoiPhucLich(xong) {
+  if (!docTV()) { if (xong) xong(false); return; }
+  layToken(function (tok) {
+    if (!tok || !_uid) { if (xong) xong(false); return; }
+    goiFS('POST', FS + ':runQuery', { structuredQuery: { from: [{ collectionId: 'lichhen' }], where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: _uid } } }, limit: 50 } }, function (loi, kq) {
+      if (loi || !kq || !kq.length) { if (xong) xong(false); return; }
+      var ds = docJSON('tt_lich', []), co = {}, them = false, han = Date.now() - 2 * 3600000;
+      ds.forEach(function (l) { if (l.id) co[l.id] = 1; });
+      kq.forEach(function (r) {
+        if (!r.document) return; var id = r.document.name.split('/').pop(), f = docTruong(r.document.fields || {});
+        if (co[id] || !f.t || f.t < han) return;
+        var g = String(f.gio || '0:0').split(':'), l = { t: f.t, dv: f.dv, gio: docGio(+g[0], +g[1]), nguoi: f.so, id: id, tt: f.trangthai, ghi: f.ghichuCS || '' };
+        ds = ds.filter(function (x) { return x.t !== l.t; }); ds.push(l); them = true; henNhacLich(l);
+      });
+      if (them) { ghiJSON('tt_lich', ds); guiTheoDoi(); }
+      if (xong) xong(them);
+    });
+  });
+}
+function capNhatTTTrang() {
+  dsLich().forEach(function (l) { var e = document.getElementById('tt-' + l.id); if (l.id && e) { e.textContent = chuTT(l); e.className = lopTT(l); } });
+}
+/* ===== Nhân viên: lịch hẹn khách đặt qua app ===== */
+function taiDSLichNV() {
+  var o = document.getElementById('dslich'); if (!o) return;
+  goiFS('POST', FS + ':runQuery', { structuredQuery: { from: [{ collectionId: 'lichhen' }], where: { fieldFilter: { field: { fieldPath: 't' }, op: 'GREATER_THAN_OR_EQUAL', value: { integerValue: String(Date.now() - 6 * 3600000) } } }, orderBy: [{ field: { fieldPath: 't' }, direction: 'ASCENDING' }], limit: 100 } }, function (loi, kq) {
+    if (!document.getElementById('dslich')) return;
+    if (loi) { o.innerHTML = '<h2>Lịch hẹn khách đặt</h2><p>' + (/quyền/.test(loi) ? 'Phần lịch hẹn chưa được bật quyền trên Firebase. Lịch vẫn về Google Sheet và Google Lịch như cũ.' : loi) + '</p><button class="nut phu" type="button" onclick="taiDSLichNV()">Tải lại</button>'; return; }
+    var ds = (kq || []).filter(function (r) { return r.document; }).map(function (r) { var f = docTruong(r.document.fields || {}); f.id = r.document.name.split('/').pop(); return f; });
+    var cho = ds.filter(function (l) { return l.trangthai === 'cho'; }).length;
+    var s = '<h2>Lịch hẹn khách đặt</h2><p>' + (ds.length ? ds.length + ' lịch sắp tới, ' + cho + ' lịch đang chờ xác nhận.' : 'Chưa có lịch hẹn nào sắp tới.') + '</p>';
+    ds.forEach(function (l) {
+      var tt = l.trangthai === 'xacnhan' ? 'Đã xác nhận' + (l.nguoiXN ? ' bởi ' + l.nguoiXN : '') : (l.trangthai === 'huy' ? 'Đã báo không nhận' : 'Đang chờ xác nhận');
+      s += '<div class="tb"><h3>' + esc(l.ten) + ', ' + esc(l.dv) + '</h3><p class="ngay">' + docGio(+String(l.gio || '0:0').split(':')[0], +String(l.gio || '0:0').split(':')[1]) + ', ' + tenNgay({ t: l.t }) + '. Số người: ' + esc(l.so) + '.' + (l.ghichu ? ' Ghi chú: ' + esc(l.ghichu) + '.' : '') + '</p>' +
+        '<p class="' + lopTT({ tt: l.trangthai }) + '">' + tt + '</p>' +
+        '<a class="nut phu nutnho" href="tel:' + esc(l.sdt).replace(/[^\d+]/g, '') + '">Gọi khách: ' + esc(l.sdt) + '</a>' +
+        (l.trangthai === 'cho' ? oNhap('gc-' + l.id, 'Lời nhắn cho khách, có thể bỏ trống', 'text', '', 'Ví dụ: Hẹn anh lúc 9 giờ') +
+          '<button class="nut chinh nutnho" type="button" onclick="xuLyLichNV(\'' + l.id + '\', \'xacnhan\')">Xác nhận lịch này</button>' +
+          '<button class="nut phu nutnho" type="button" onclick="xuLyLichNV(\'' + l.id + '\', \'huy\')">Báo không nhận được</button>' : '') + '</div>';
+    });
+    s += '<div id="thongbao" role="alert" class="an"></div><button class="nut phu" type="button" onclick="taiDSLichNV()">Tải lại danh sách</button>';
+    o.innerHTML = s;
+  });
+}
+function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function xuLyLichNV(id, tt) {
+  var gc = document.getElementById('gc-' + id), ghi = gc ? gc.value.trim().slice(0, 200) : '';
+  var f = { trangthai: veFS(tt), ghichuCS: veFS(ghi), nguoiXN: veFS((function () { try { return localStorage.getItem('tt_nguoilam') || localStorage.getItem('tt_ten') || ''; } catch (e) { return ''; } })()), xnLuc: veFS(Date.now()) };
+  var mask = ['trangthai', 'ghichuCS', 'nguoiXN', 'xnLuc'].map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&');
+  goiFS('PATCH', FS + '/lichhen/' + id + '?' + mask + '&currentDocument.exists=true', { fields: f }, function (loi) {
+    if (loi) { baoNV(loi); return; }
+    taiDSLichNV();
+    setTimeout(function () { baoNV(tt === 'xacnhan' ? 'Đã xác nhận. App của khách sẽ báo cho khách.' : 'Đã báo khách là chưa nhận được lịch này.'); }, 900);
+  });
+}
 function trangThongBao() {
   var s = thanhTren('Thông báo'), ds = dsLich();
   s += '<section class="the"><h2>Lịch hẹn của bạn</h2>';
   if (!ds.length) s += '<p>Bạn chưa có lịch hẹn nào đặt qua app.</p><a class="nut phu" href="#/datlich">Đặt lịch ngay</a>';
   ds.forEach(function (l) {
     s += '<div class="tb"><h3>' + l.dv + '</h3><p class="ngay">' + l.gio + ', ' + tenNgay(l) + '. Số người: ' + l.nguoi + '.</p>' +
-      '<p>App ghi lại lịch này khi bạn gửi. Cơ sở sẽ nhắn hoặc gọi để xác nhận.</p>' +
+      '<p id="tt-' + (l.id || l.t) + '" class="' + lopTT(l) + '">' + chuTT(l) + '</p>' +
       '<a class="nut phu nutnho" href="' + linkLich(l) + '">Thêm vào lịch điện thoại để được nhắc</a>' +
       '<a class="nut phu nutnho" href="tel:' + SDT + '">Đổi lịch: gọi ' + SDT_DOC + '</a>' +
       '<button class="nut phu nutnho" type="button" onclick="xoaLich(' + l.t + ')">Xóa lịch này khỏi app</button></div>';
   });
-  s += '</section><section class="the" id="uudai" aria-live="polite">' + htmlUuDai() + '</section>';
+  s += '</section>';
+  if (coApp('coQuyen')) { var q = true; try { q = ThanhTungApp.coQuyen(); } catch (e) {} if (!q) s += '<section class="the"><h2>Thông báo trên điện thoại đang tắt</h2><p>Bật lên để điện thoại tự báo khi sắp đến giờ hẹn, khi cơ sở xác nhận lịch và khi có ưu đãi mới.</p><button class="nut chinh" type="button" onclick="ThanhTungApp.xinQuyen()">Bật thông báo</button></section>'; }
+  s += '<section class="the" id="uudai" aria-live="polite">' + htmlUuDai() + '</section>';
   return s;
 }
 function htmlUuDai() {
@@ -1106,6 +1309,7 @@ function veTrang() {
   else if (duong[0] === 'nhanvien') { html = trangNhanVien(duong[1]); tab = 'taikhoan'; tieuDe = 'Màn hình nhân viên'; }
   else if (duong[0] === 'moidangky') { html = trangMoiDK(); tab = ''; tieuDe = 'Mời đăng ký thành viên'; }
   else if (duong[0] === 'lienhe') { html = trangLienHe(); tab = 'lienhe'; tieuDe = 'Liên hệ'; }
+  else if (duong[0] === 'thongtin') { html = trangThongTin(); tab = 'lienhe'; tieuDe = 'Thông tin cho khách'; }
   else html = trangChu();
   document.getElementById('noidung').innerHTML = html;
   document.title = tieuDe;
@@ -1115,7 +1319,8 @@ function veTrang() {
   if (document.getElementById('diem')) taiDiem();
   if (duong[0] === 'nhanvien') sauVeNhanVien(duong[1]);
   if (duong[0] === 'taikhoan' && docTV() && !duong[1]) kiemNV(function (q) { ['nutnv0'].forEach(function (i) { var c = document.getElementById(i); if (c) c.className = q ? 'ganday' : 'an'; }); });
-  if (duong[0] === 'thongbao') { setTimeout(danhDauDaDoc, 1500); taiUuDai(function (ok) { var u = document.getElementById('uudai'); if (ok && u) u.innerHTML = htmlUuDai(); }); }
+  if (duong[0] === 'thongbao') { setTimeout(danhDauDaDoc, 1500); taiUuDai(function (ok) { var u = document.getElementById('uudai'); if (ok && u) u.innerHTML = htmlUuDai(); });
+    khoiPhucLich(function (them) { if (them && location.hash === '#/thongbao') veTrang(); else taiTrangThaiLich(capNhatTTTrang); }); }
   window.scrollTo(0, 0);
   var h = document.getElementById('tieude'); if (h) h.focus();
 }
@@ -1128,8 +1333,21 @@ function vuaChuTab() {
 window.addEventListener('resize', vuaChuTab);
 window.addEventListener('hashchange', veTrang);
 setInterval(function () { var el = document.getElementById('trangthai'); if (el) el.outerHTML = trangThai(); }, 60000);
+apBangGia(docJSON('tt_banggia', null));
+function baoMang() {
+  var b = document.getElementById('matmang'); if (!b) return;
+  if (navigator.onLine === false) { b.className = 'matmang'; b.textContent = 'Không có mạng. Bạn vẫn xem được dịch vụ, bảng giá, gọi điện và chỉ đường. Điểm, phiếu liệu trình và gửi lịch hẹn cần có mạng.'; }
+  else if (/matmang/.test(b.className)) { b.className = 'matmang co'; b.textContent = 'Đã có mạng lại.'; setTimeout(function () { if (navigator.onLine !== false) { b.className = 'an'; b.textContent = ''; } }, 4000); }
+}
+window.addEventListener('offline', baoMang);
+window.addEventListener('online', function () { baoMang(); taiBangGia(); taiCaiDat(); taiUuDai(); });
 veTrang();
 vuaChuTab();
+baoMang();
+taiBangGia();
+taiCaiDat();
+taiTrangThaiLich(function () { guiTheoDoi(); });
+try { if (coApp('xinQuyen') && !localStorage.getItem('tt_xinquyen')) { localStorage.setItem('tt_xinquyen', '1'); setTimeout(function () { ThanhTungApp.xinQuyen(); }, 4000); } } catch (e) {}
 taiUuDai(function (ok) { var c = document.querySelector('.chuong'); if (ok && c) c.outerHTML = nutChuong(); });
 taiCauHinh();
 setTimeout(vuaChuTab, 500);
