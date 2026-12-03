@@ -896,8 +896,9 @@ function trangNhanVien(che) {
   var q = quyenNV();
   if (!docTV()) return thanhTren('Màn hình nhân viên') + '<section class="the"><p>Bạn cần đăng nhập bằng tài khoản nhân viên.</p><a class="nut chinh" href="#/taikhoan">Đăng nhập</a></section>';
   if (!q) return thanhTren('Màn hình nhân viên') + '<section class="the" id="nvchua"><p>Đang kiểm tra quyền nhân viên...</p></section>';
-  var s = thanhTren(che === 'khach' ? 'Danh sách khách' : (che === 'quanly' ? 'Quản lý nhân viên' : (che === 'lich' ? 'Lịch hẹn khách đặt' : 'Màn hình nhân viên')));
-  s += '<div class="ganday nvtab"><a class="nut ' + (!che ? 'chinh' : 'phu') + '" href="#/nhanvien">Tìm khách, ghi buổi</a><a class="nut ' + (che === 'lich' ? 'chinh' : 'phu') + '" href="#/nhanvien/lich">Lịch hẹn khách đặt</a><a class="nut ' + (che === 'khach' ? 'chinh' : 'phu') + '" href="#/nhanvien/khach">Danh sách khách</a>' + (q === 2 ? '<a class="nut ' + (che === 'quanly' ? 'chinh' : 'phu') + '" href="#/nhanvien/quanly">Quản lý nhân viên</a>' : '') + '<a class="nut phu" href="#/moidangky">Mã QR mời khách đăng ký</a></div>';
+  var s = thanhTren(che === 'so' ? 'Sổ khách hôm nay' : che === 'khach' ? 'Danh sách khách' : (che === 'quanly' ? 'Quản lý nhân viên' : (che === 'lich' ? 'Lịch hẹn khách đặt' : 'Màn hình nhân viên')));
+  s += '<div class="ganday nvtab"><a class="nut ' + (che === 'so' ? 'chinh' : 'phu') + '" href="#/nhanvien/so">Sổ khách hôm nay</a><a class="nut ' + (!che ? 'chinh' : 'phu') + '" href="#/nhanvien">Tìm khách, ghi buổi</a><a class="nut ' + (che === 'lich' ? 'chinh' : 'phu') + '" href="#/nhanvien/lich">Lịch hẹn khách đặt</a><a class="nut ' + (che === 'khach' ? 'chinh' : 'phu') + '" href="#/nhanvien/khach">Danh sách khách</a>' + (q === 2 ? '<a class="nut ' + (che === 'quanly' ? 'chinh' : 'phu') + '" href="#/nhanvien/quanly">Quản lý nhân viên</a>' : '') + '<a class="nut phu" href="#/moidangky">Mã QR mời khách đăng ký</a></div>';
+  if (che === 'so') return s + trangSoKhach();
   if (che === 'khach') return s + '<section class="the" id="dskhach" aria-live="polite"><p>Đang tải danh sách khách...</p></section>';
   if (che === 'lich') return s + '<section class="the" id="dslich" aria-live="polite"><p>Đang tải lịch hẹn...</p></section>';
   if (che === 'quanly') return s + '<section class="the"><h2>Thêm nhân viên</h2><p>Nhân viên tự đăng ký tài khoản trong app trước. Sau đó bạn nhập email nhân viên đó vào đây.</p>' +
@@ -1022,6 +1023,87 @@ function sauVeNhanVien(che) {
   if (che === 'khach') taiDSKhach();
   if (che === 'quanly') taiDSNV();
   if (che === 'lich') taiDSLichNV();
+  if (che === 'so') taiSo();
+}
+
+
+/* ===== Sổ khách hằng ngày (bản 3.6): nhân viên ghi khách, tự vào Google Sheet sổ khách và tự cộng điểm khách có thẻ ===== */
+var SO_DV = [['hap', 'H.áp'], ['dichvu', 'Dịch vụ'], ['combo', 'Combo'], ['gtm', 'Giãn tĩnh mạch'], ['dienxung', 'Điện xung'], ['giachoi', 'Giác hơi'], ['dsh', 'Điện sinh học']];
+var SO_NV = ['Hiển', 'Sinh', 'Đạt', 'Huy', 'Tùng'];
+function soURL() { try { return localStorage.getItem('tt_sokhach') || ''; } catch (e) { return ''; } }
+function soNgayISO(lui) { var d = new Date(); d.setDate(d.getDate() - (lui || 0)); return d.getFullYear() + '-' + hai(d.getMonth() + 1) + '-' + hai(d.getDate()); }
+function soChonNgay() { var e = document.getElementById('songay'); return e ? e.value : soNgayISO(0); }
+function trangSoKhach() {
+  var nv = ''; try { nv = localStorage.getItem('tt_nguoilam') || ''; } catch (e) {}
+  var s = '<section class="the"><h2>Ghi khách vào sổ</h2><p>Ghi xong, khách tự vào Google Sheet sổ khách. Khách có thẻ thành viên thì tự cộng 1 điểm.</p>';
+  s += '<label for="songay">Ngày</label><select id="songay" onchange="taiSo()">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { var v = soNgayISO(i); return '<option value="' + v + '">' + (i === 0 ? 'Hôm nay, ' : i === 1 ? 'Hôm qua, ' : '') + v.slice(8, 10) + '/' + v.slice(5, 7) + '</option>'; }).join('') + '</select>';
+  s += oNhap('soten', 'Tên khách', 'text', 'autocomplete="off"', 'Ví dụ: Chú Phong') + oNhap('sosdt', 'Số điện thoại, nếu có', 'tel', 'inputmode="tel"', 'Ví dụ: 0901234567');
+  s += '<fieldset style="border:0;padding:0;margin:14px 0 0"><legend style="font-weight:700">Dịch vụ đã làm</legend>' + SO_DV.map(function (d) { return '<label style="display:flex;align-items:center;gap:10px;margin:8px 0;font-weight:400"><input type="checkbox" id="sodv_' + d[0] + '" style="width:26px;min-height:26px;height:26px"> ' + d[1] + '</label>'; }).join('') + '</fieldset>';
+  s += '<label for="sonv">Nhân viên thực hiện</label><select id="sonv">' + SO_NV.map(function (n) { return '<option' + (n === nv ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select>';
+  s += oNhap('sotm', 'Tiền mặt, tính bằng nghìn đồng', 'number', 'inputmode="numeric" min="0"', 'Ví dụ: 300') + oNhap('sock', 'Chuyển khoản, tính bằng nghìn đồng', 'number', 'inputmode="numeric" min="0"', 'Ví dụ: 300');
+  s += oNhap('soghichu', 'Ghi chú', 'text', '', 'Ví dụ: 1 hộp tỏ gan') + '<div style="height:14px"></div><button class="nut chinh" id="nutso" type="button" onclick="luuSo()">Lưu vào sổ</button><div id="thongbao" role="alert" class="an" tabindex="-1"></div></section>';
+  s += '<section class="the" id="dsso" aria-live="polite"><p>Đang tải sổ...</p></section>';
+  return s;
+}
+function soGoi(kieu, du, xong) {
+  var url = soURL();
+  if (!url) return xong('Sổ khách chưa được nối. Chủ cơ sở cần dán địa chỉ sổ vào Google Sheet cài đặt, dòng SoKhach.');
+  layToken(function (tok) {
+    if (!tok) return xong('Bạn cần đăng nhập lại.');
+    var x = new XMLHttpRequest(); x.timeout = 30000;
+    if (kieu === 'GET') x.open('GET', url + '?ngay=' + encodeURIComponent(du.ngay) + '&tok=' + encodeURIComponent(tok));
+    else { du.tok = tok; x.open('POST', url); x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8'); }
+    x.onload = function () { var kq = null; try { kq = JSON.parse(x.responseText); } catch (e) {} if (kq && kq.ok) xong(null, kq); else xong((kq && kq.loi) || 'Sổ chưa trả lời đúng. Bạn thử lại.'); };
+    x.onerror = x.ontimeout = function () { xong('Không kết nối được sổ. Bạn kiểm tra mạng rồi thử lại.'); };
+    x.send(kieu === 'GET' ? null : JSON.stringify(du));
+  });
+}
+function veSo(kq) {
+  var o = document.getElementById('dsso'); if (!o) return;
+  var ds = kq.ds || [], tm = 0, ck = 0; ds.forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; });
+  var s = '<h2>Sổ ngày ' + kq.trang + ': ' + ds.length + ' khách</h2><p>Tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn đồng.</p>';
+  s += ds.length ? '<ul class="buoi">' + ds.map(function (r, i) {
+    var dv = SO_DV.filter(function (d) { return +r[d[0]]; }).map(function (d) { return d[1]; }).join(', ');
+    return '<li><span>' + (i + 1) + '. ' + r.ten + (dv ? ', ' + dv : '') + (r.nv ? ', ' + r.nv + ' làm' : '') + (r.ghichu ? ', ghi chú: ' + r.ghichu : '') + '</span><b>' + ((+r.tm || 0) + (+r.ck || 0)) + ' nghìn</b></li>';
+  }).join('') + '</ul>' : '<p>Chưa có khách nào trong ngày này.</p>';
+  if (kq.link) s += '<a class="nut phu" href="' + kq.link + '" target="_blank" rel="noopener">Mở sổ trên Google Sheet</a>';
+  o.innerHTML = s;
+}
+function taiSo() {
+  var o = document.getElementById('dsso'); if (!o) return; o.innerHTML = '<p>Đang tải sổ...</p>';
+  soGoi('GET', { ngay: soChonNgay() }, function (loi, kq) { if (!document.getElementById('dsso')) return; if (loi) { o.innerHTML = '<p>' + loi + '</p>'; return; } veSo(kq); });
+}
+function luuSo() {
+  var ten = giaTri('soten'); if (!ten) { baoNV('Bạn nhập tên khách.'); document.getElementById('soten').focus(); return; }
+  var sdt = giaTri('sosdt').replace(/\D/g, ''), tm = +giaTri('sotm') || 0, ck = +giaTri('sock') || 0, nv = document.getElementById('sonv').value;
+  if (tm < 0 || ck < 0) { baoNV('Tiền không được âm.'); return; }
+  try { localStorage.setItem('tt_nguoilam', nv); } catch (e) {}
+  var du = { ngay: soChonNgay(), ten: ten, sdt: sdt, nv: nv, tm: tm, ck: ck, ghichu: giaTri('soghichu') };
+  SO_DV.forEach(function (d) { du[d[0]] = document.getElementById('sodv_' + d[0]).checked ? 1 : 0; });
+  nutCho('nutso', true);
+  soGoi('POST', du, function (loi, kq) {
+    if (loi) { nutCho('nutso', false); baoNV('Chưa lưu được. ' + loi); return; }
+    veSo(kq);
+    function xong(them) {
+      nutCho('nutso', false);
+      ['soten', 'sosdt', 'sotm', 'sock', 'soghichu'].forEach(function (i) { document.getElementById(i).value = ''; });
+      SO_DV.forEach(function (d) { document.getElementById('sodv_' + d[0]).checked = false; });
+      baoNV('Đã ghi ' + ten + ' vào sổ ngày ' + kq.trang + '. ' + them);
+      document.getElementById('soten').focus();
+    }
+    if (sdt.length < 9) return xong('Không có số điện thoại nên không cộng điểm.');
+    var khoa = khoaSDT(sdt);
+    layKhach(khoa, function (l1, r) {
+      if (l1 || !r) return xong(l1 ? 'Chưa cộng điểm được: ' + l1 : 'Số ' + sdt + ' chưa có thẻ thành viên. Muốn tích điểm, bạn đăng ký hộ ở mục Tìm khách.');
+      var k = r.k; congDiem(k, 1);
+      luuKhach(khoa, k, r.cap, function (l2) {
+        if (l2) return xong('Chưa cộng điểm được, bạn cộng tay ở mục Tìm khách.');
+        var dv = SO_DV.filter(function (d) { return du[d[0]]; }).map(function (d) { return d[1]; }).join(', ') || 'Làm dịch vụ';
+        ghiLichSu(khoa, dv, 1, nv);
+        xong('Khách có thẻ: đã cộng 1 điểm, giờ có ' + k.diem + ' điểm.');
+      });
+    });
+  });
 }
 
 /* ===== Đặt lịch ===== */
@@ -1079,8 +1161,9 @@ function guiZalo() {
 function layGhiChu() { var g = document.getElementById('ghichu'); return g ? g.value.trim() : ''; }
 function diaChiNhanLich() { try { return localStorage.getItem('tt_nhanlich') || ''; } catch (e) { return ''; } }
 function taiCauHinh(xong) {
-  docGoogle(BANG_THONG_BAO, 'CauHinh', 'A1:B10', function (hang) {
-    if (hang) hang.forEach(function (r) { if (r[0] === 'NhanLich') { try { localStorage.setItem('tt_nhanlich', /^https:\/\/script\.google\.com\//.test(r[1]) ? r[1] : ''); } catch (e) {} } });
+  docGoogle(BANG_THONG_BAO, 'CauHinh', 'A1:B20', function (hang) {
+    if (hang) hang.forEach(function (r) { if (r[0] === 'NhanLich') { try { localStorage.setItem('tt_nhanlich', /^https:\/\/script\.google\.com\//.test(r[1]) ? r[1] : ''); } catch (e) {} }
+      if (r[0] === 'SoKhach') { try { localStorage.setItem('tt_sokhach', /^https:\/\/script\.google\.com\//.test(r[1]) ? r[1] : ''); } catch (e) {} } });
     if (xong) xong();
   });
 }
