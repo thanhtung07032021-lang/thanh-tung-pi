@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1F5C4A">
+<link rel="icon" href="anh/icon-192.png">
+<script>/* Cài lên máy tính: trang nhân viên dùng biểu tượng riêng, mở thẳng Màn hình nhân viên */
+(function(){ if (location.protocol.indexOf('http') !== 0) return; var l = document.createElement('link'); l.rel = 'manifest'; l.href = (location.hash.indexOf('#/nhanvien') === 0) ? 'manifest-nv.json' : 'manifest.json'; document.head.appendChild(l); })();</script>
 <title>Bấm huyệt Thanh Tùng</title>
 <style>
   :root { --xanh:#1F5C4A; --xanh2:#2E7D5B; --xanh-nhat:#E6F2EB; --do:#B23A2E; --vang:#E9A93B; --chu:#1D2420; --phu:#5B665F; --nen:#F6F4EE; }
@@ -167,6 +171,13 @@
   .ttlich.xn { color:#2E7D5B; }
   .ttlich.huy { color:#B23A2E; }
   footer { text-align:center; color:var(--phu); font-size:14px; padding:20px 16px 8px; }
+  /* Máy tính, màn hình rộng: gom giao diện vào giữa cho dễ nhìn, điện thoại không đổi */
+  @media (min-width: 900px) {
+    html { background:#E4E9E6; }
+    body { max-width:860px; margin:0 auto; box-shadow:0 0 24px rgba(0,0,0,.08); min-height:100vh; }
+    nav.duoi { max-width:860px; left:50% !important; right:auto !important; transform:translateX(-50%); width:100%; }
+    .matmang { max-width:860px; margin:0 auto; }
+  }
 </style>
 </head>
 <body>
