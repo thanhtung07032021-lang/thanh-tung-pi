@@ -77,6 +77,11 @@
   ul.buoi { list-style:none; margin:0; padding:0; }
   ul.buoi li { display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid #EEE; }
   ul.buoi li:last-child { border-bottom:0; }
+  ul.buoi li .nut.do { flex-basis:100%; margin-top:6px; }
+  ul.buoi li { flex-wrap:wrap; }
+  ul.dschon { list-style:none; margin:8px 0 0; padding:0; }
+  ul.dschon li { margin:0 0 8px; }
+  ul.dschon .nut { width:100%; text-align:left; }
   ul.buoi li.trong { color:#9AA39D; }
   .ganday { margin:14px 16px 0; }
 
@@ -881,7 +886,7 @@ function ghiLichSu(khoa, noiDung, diem, nguoi) {
 }
 function layLichSu(khoa, xong) {
   goiFS('GET', 'khach/' + khoa + '/lichsu?pageSize=50&orderBy=thoiGian%20desc', null, function (loi, kq) {
-    if (loi) return xong(loi); xong(null, (kq.documents || []).map(function (d) { return docTruong(d.fields || {}); }));
+    if (loi) return xong(loi); xong(null, (kq.documents || []).map(function (d) { var r = docTruong(d.fields || {}); r.id = String(d.name || '').split('/').pop(); return r; }));
   });
 }
 
@@ -917,8 +922,47 @@ function trangNhanVien(che) {
   s += '<section class="the"><h2>Tìm khách theo số điện thoại</h2>' + oNhap('nvsdt', 'Số điện thoại của khách', 'tel', 'inputmode="tel"', 'Ví dụ: 0901234567', NV.sdt) +
     '<div style="height:12px"></div><button class="nut chinh" id="nuttim" type="button" onclick="timKhachNV()">Tìm khách</button>' +
     oNhap('nvnguoi', 'Người thực hiện', 'text', '', 'Ví dụ: Tùng', nguoi) + '</section>';
-  s += '<section id="nvkhach" aria-live="polite"></section>';
+  s += '<section id="nvkhach"></section>';
+  s += '<section class="the"><h2>Hoặc chọn khách trong danh sách</h2>' + oNhap('nvloc', 'Lọc theo tên hoặc số điện thoại', 'search', 'oninput="veChonKhach()" autocomplete="off"', 'Ví dụ: Lan hoặc 0909') +
+    '<div id="nvds"><p>Đang tải danh sách khách...</p></div></section>';
   return s;
+}
+function taiTatCaKhach(xong) {
+  var ds = [];
+  function trang(tk) {
+    goiFS('GET', 'khach?pageSize=300' + (tk ? '&pageToken=' + encodeURIComponent(tk) : ''), null, function (loi, kq) {
+      if (loi) return xong(loi);
+      (kq.documents || []).forEach(function (d) { ds.push(docTruong(d.fields || {})); });
+      if (kq.nextPageToken && ds.length < 3000) return trang(kq.nextPageToken);
+      xong(null, ds);
+    });
+  }
+  trang('');
+}
+function boDau(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); }
+function taiChonKhach() {
+  if (!document.getElementById('nvds')) return;
+  taiTatCaKhach(function (loi, ds) {
+    var o = document.getElementById('nvds'); if (!o) return;
+    if (loi) { o.innerHTML = '<p>' + esc(loi) + '</p>'; return; }
+    ds = ds.filter(function (k) { return k.sdt; });
+    ds.sort(function (a, b) { return String(b.capNhat || '').localeCompare(String(a.capNhat || '')); });
+    NV.ds = ds; veChonKhach();
+  });
+}
+function veChonKhach() {
+  var o = document.getElementById('nvds'); if (!o || !NV.ds) return;
+  var loc = boDau(giaTri('nvloc')), so = loc.replace(/\D/g, '');
+  var ds = NV.ds.map(function (k, i) { return [k, i]; }).filter(function (x) { var k = x[0]; if (!loc) return true; return boDau(k.ten).indexOf(loc) >= 0 || (so.length >= 3 && String(k.sdt).indexOf(so) >= 0); });
+  var toi = loc ? 50 : 30, hien = ds.slice(0, toi);
+  o.innerHTML = '<p>' + (loc ? 'Có ' + ds.length + ' khách khớp.' : 'Có ' + NV.ds.length + ' khách. Đang hiện ' + hien.length + ' khách mới làm gần nhất. Gõ tên vào ô lọc để tìm người khác.') + '</p>' +
+    (hien.length ? '<ul class="dschon">' + hien.map(function (x) { var k = x[0]; return '<li><button class="nut phu" type="button" onclick="chonKhachNV(' + x[1] + ')">Chọn ' + esc(k.ten + ', số ' + k.sdt + ', ' + (parseInt(k.diem, 10) || 0) + ' điểm') + '</button></li>'; }).join('') + '</ul>' : '') +
+    (ds.length > toi ? '<p>Còn ' + (ds.length - toi) + ' khách nữa, bạn gõ thêm chữ để lọc.</p>' : '');
+}
+function chonKhachNV(i) {
+  var k = NV.ds && NV.ds[i]; if (!k) return;
+  var o = document.getElementById('nvsdt'); if (o) o.value = k.sdt;
+  NV.chon = 1; timKhachNV();
 }
 function baoNV(t) { var b = document.getElementById('thongbao'); if (b) { b.className = ''; b.textContent = t; b.focus && b.setAttribute('tabindex', '-1'); } }
 function timKhachNV() {
@@ -957,7 +1001,64 @@ function veKhachNV(tin) {
   s += '</section><section class="the" id="nvls"></section>';
   o.innerHTML = s;
   if (tin) baoNV(tin);
-  layLichSu(NV.khoa, function (loi, ds) { var l = document.getElementById('nvls'); if (!l) return; l.innerHTML = '<h2>Lịch sử gần đây</h2>' + (loi ? '<p>' + loi + '</p>' : (ds.length ? '<ul class="buoi ls">' + ds.slice(0, 10).map(function (r) { return '<li><span>' + esc(r.ngay + ': ' + r.noiDung + (r.nguoi ? ', ' + r.nguoi : '')) + '</span><b>' + (r.diem > 0 ? '+' : '') + (parseInt(r.diem, 10) || 0) + ' điểm</b></li>'; }).join('') + '</ul>' : '<p>Chưa có.</p>')); });
+  else if (NV.chon) { var h = o.querySelector('h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); h.scrollIntoView && h.scrollIntoView(); } }
+  NV.chon = 0;
+  veLichSuNV();
+}
+function coTheXoa(r) {
+  if (r.huy) return false;
+  var nd = String(r.noiDung || '');
+  if (!(parseInt(r.diem, 10) || /^Ghi buổi \d+ liệu trình/.test(nd) || nd === 'Dùng buổi tặng liệu trình' || /^Tạo phiếu liệu trình /.test(nd))) return false;
+  return r.ngay === ngayNay() || quyenNV() === 2;
+}
+function veLichSuNV() {
+  var khoa = NV.khoa;
+  layLichSu(khoa, function (loi, ds) {
+    var l = document.getElementById('nvls'); if (!l || NV.khoa !== khoa) return;
+    NV.ls = ds || [];
+    l.innerHTML = '<h2>Lịch sử gần đây</h2>' + (loi ? '<p>' + esc(loi) + '</p>' : (ds.length ? '<p>Ghi nhầm hoặc cộng điểm hai lần thì bấm Xóa ở dòng đó. Nhân viên xóa được việc trong ngày hôm nay.</p><ul class="buoi ls">' + ds.slice(0, 10).map(function (r, i) {
+      var d = parseInt(r.diem, 10) || 0;
+      return '<li><span>' + esc(r.ngay + ': ' + r.noiDung + (r.nguoi ? ', ' + r.nguoi : '') + (r.huy ? ', đã xóa' + (r.huyBoi ? ' bởi ' + r.huyBoi : '') : '')) + '</span><b>' + (d > 0 ? '+' : '') + d + ' điểm</b>' +
+        (coTheXoa(r) ? '<button class="nut do" id="xls' + i + '" type="button" onclick="xoaLanNV(' + i + ')">Xóa: ' + esc(r.noiDung + (d ? ', ' + (d > 0 ? '+' : '') + d + ' điểm' : '')) + '</button>' : '') + '</li>'; }).join('') + '</ul>' : '<p>Chưa có.</p>'));
+  });
+}
+var _xoaCho = -1;
+function xoaLanNV(i) {
+  var r = NV.ls && NV.ls[i]; if (!r || !NV.k) return;
+  var nut = 'xls' + i;
+  if (_xoaCho !== i) { _xoaCho = i; var b = document.getElementById(nut); if (b) { b.textContent = 'Bấm thêm lần nữa để xóa: ' + r.noiDung; b.focus(); } return; }
+  _xoaCho = -1;
+  var nguoi = nguoiLam(); nutCho(nut, true);
+  var nd = String(r.noiDung || ''), d = parseInt(r.diem, 10) || 0;
+  function dao(k) {
+    var m;
+    if ((m = nd.match(/^Ghi buổi (\d+) liệu trình/))) { var p = phieuDangDung(k); if (!p || (p.buoi || []).length !== +m[1] || p.tang) return 'Chỉ xóa được buổi ghi sau cùng của phiếu đang dùng.'; p.buoi = p.buoi.slice(0, -1); return ''; }
+    if (nd === 'Dùng buổi tặng liệu trình') { if (!k.phieu || !k.phieu.tang) return 'Buổi tặng này đã được xóa rồi.'; k.phieu.tang = ''; return ''; }
+    if ((m = nd.match(/^Tạo phiếu liệu trình (\S+)/))) { var q = k.phieu; if (!q || q.ma !== m[1] || (q.buoi || []).length || q.tang) return 'Phiếu này đã ghi buổi nên không xóa được. Bạn xóa các buổi trước.'; var cu = k.phieuCu || []; k.phieu = cu.length ? cu[cu.length - 1] : null; k.phieuCu = cu.slice(0, -1); return ''; }
+    if (d > 0) { if ((k.diem || 0) < d) return 'Khách chỉ còn ' + (k.diem || 0) + ' điểm, không trừ được ' + d + ' điểm.'; k.diem -= d; k.daTich = Math.max(0, (k.daTich || 0) - d); return ''; }
+    if (d < 0) { k.diem = (k.diem || 0) - d; k.daDoi = Math.max(0, (k.daDoi || 0) + d); return ''; }
+    return 'Dòng này không cần xóa.';
+  }
+  var goc = 'projects/thanhtungapp/databases/(default)/documents/khach/' + NV.khoa;
+  function lam(lan) {
+    var k = JSON.parse(JSON.stringify(NV.k)), loi0 = dao(k);
+    if (loi0) { nutCho(nut, false); baoNV(loi0); return; }
+    k.capNhat = new Date().toISOString();
+    var ls = {}; for (var x in r) if (x !== 'id') ls[x] = r[x];
+    ls.huy = true; ls.huyLuc = new Date().toISOString(); ls.huyBoi = nguoi || '';
+    var writes = [{ update: { name: goc, fields: goiTruong(k) }, currentDocument: NV.cap ? { updateTime: NV.cap } : { exists: true } },
+      { update: { name: goc + '/lichsu/' + r.id, fields: goiTruong(ls) }, currentDocument: { exists: true } }];
+    goiFS('POST', FS + ':commit', { writes: writes }, function (loi, kq, st) {
+      var xong = function (tin) { layKhach(NV.khoa, function (l4, rr) { nutCho(nut, false); if (rr) { NV.k = rr.k; NV.cap = rr.cap; } veKhachNV(tin); }); };
+      if (!loi) return xong('Đã xóa: ' + nd + '. Điểm hiện tại: ' + k.diem + '.');
+      goiFS('GET', 'khach/' + NV.khoa + '/lichsu/' + r.id, null, function (l3, kq3) {
+        if (!l3 && kq3 && kq3.fields && kq3.fields.huy) return xong('Đã xóa: ' + nd + '.');
+        if (lan < 1 && st !== 0 && st !== 401 && st !== 403) { layKhach(NV.khoa, function (l2, rr) { if (rr) { NV.k = rr.k; NV.cap = rr.cap; } lam(lan + 1); }); return; }
+        nutCho(nut, false); baoNV(loi + ' Chưa xóa được, bạn bấm lại.');
+      });
+    });
+  }
+  lam(0);
 }
 function nguoiLam() { var n = giaTri('nvnguoi'); try { localStorage.setItem('tt_nguoilam', n); } catch (e) {} return n; }
 function luuKhachKemLichSu(khoa, k, cap, ls, lsId, xong) {
@@ -1023,10 +1124,9 @@ function dungTangNV() {
 }
 function taiDSKhach() {
   var o = document.getElementById('dskhach'); if (!o) return;
-  goiFS('GET', 'khach?pageSize=300', null, function (loi, kq) {
+  taiTatCaKhach(function (loi, ds) {
     if (!document.getElementById('dskhach')) return;
     if (loi) { o.innerHTML = '<p>' + loi + '</p>'; return; }
-    var ds = (kq.documents || []).map(function (d) { return docTruong(d.fields || {}); });
     ds.sort(function (a, b) { return String(a.capNhat || '').localeCompare(String(b.capNhat || '')); });
     var lau = Date.now() - 30 * 86400000;
     o.innerHTML = '<h2>' + ds.length + ' khách có thẻ</h2><p>Xếp từ khách lâu chưa quay lại nhất. Khách trên 30 ngày chưa quay lại có ghi chú.</p><ul class="buoi">' + ds.map(function (k) {
@@ -1054,6 +1154,7 @@ function taiDSNV() {
 function sauVeNhanVien(che) {
   if (document.getElementById('nvchua')) { kiemNV(function (q) { var o = document.getElementById('nvchua'); if (!o) return; if (q) veTrang(); else o.innerHTML = '<p>Tài khoản này chưa có quyền nhân viên. Bạn nhờ chủ cơ sở thêm email của bạn.</p>'; }); return; }
   if (che === 'khach') taiDSKhach();
+  if (!che) taiChonKhach();
   if (che === 'quanly') taiDSNV();
   if (che === 'lich') taiDSLichNV();
   if (che === 'so') taiSo();
