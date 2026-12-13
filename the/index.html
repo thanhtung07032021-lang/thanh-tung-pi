@@ -1135,8 +1135,13 @@ function ghiBuoiNV() {
     function (k) { var p = k.phieu; return 'Đã ghi buổi ' + p.buoi.length + ' ngày ' + ngayNay() + '. Buổi liệu trình không cộng điểm. Còn ' + (p.tong - p.buoi.length) + ' buổi' + (p.tang ? '.' : ' và 1 buổi tặng.'); },
     'Ghi buổi ' + so + ' liệu trình', 0);
 }
+var _leCho = '';
+function daCongHomNay(ds) { return (ds || []).filter(function (r) { return !r.huy && (parseInt(r.diem, 10) || 0) > 0 && r.ngay === ngayNay(); }); }
 function khachLeNV() {
   var dv = giaTri('nvdv') || 'Làm dịch vụ';
+  var cu = daCongHomNay(NV.ls);
+  if (cu.length && _leCho !== NV.khoa) { _leCho = NV.khoa; baoNV('Hôm nay khách này đã được cộng điểm ' + cu.length + ' lần, lần gần nhất do ' + (cu[0].nguoi || 'không ghi tên') + ' ghi: ' + cu[0].noiDung + '. Nếu khách làm thêm một lượt khác thì bấm nút cộng điểm lần nữa. Nếu là trùng thì không bấm.'); return; }
+  _leCho = '';
   suaKhach('nutle', function (k) { congDiem(k, 1); }, function (k) { return 'Đã cộng 1 điểm. Điểm mới: ' + k.diem + '.'; }, dv, 1);
 }
 function doiThuongNV() {
@@ -1150,7 +1155,7 @@ function taoPhieuNV() {
     function () { return 'Đã tạo phiếu ' + so + ', 10 buổi tặng 1 buổi.'; }, 'Tạo phiếu liệu trình ' + so, 0);
 }
 function dungTangNV() {
-  suaKhach('nuttang', function (k, nguoi) { if (!k.phieu || k.phieu.tang) return 'Buổi tặng đã dùng rồi.'; k.phieu.tang = 'Đã dùng ' + ngayNay() + (nguoi ? ', ' + nguoi : ''); k.lanCuoi = ngayNay(); },
+  suaKhach('nuttang', function (k, nguoi) { if (!k.phieu || k.phieu.tang) return 'Buổi tặng đã dùng rồi.'; if ((k.phieu.buoi || []).length < (k.phieu.tong || 10)) return 'Khách chưa làm đủ ' + (k.phieu.tong || 10) + ' buổi nên chưa dùng buổi tặng.'; k.phieu.tang = 'Đã dùng ' + ngayNay() + (nguoi ? ', ' + nguoi : ''); k.lanCuoi = ngayNay(); },
     function (k) { return 'Đã ghi dùng buổi tặng. Buổi tặng không cộng điểm.'; }, 'Dùng buổi tặng liệu trình', 0);
 }
 function taiDSKhach() {
@@ -1314,12 +1319,20 @@ function luuSo() {
       if (l1 || !r) return xong(l1 ? 'Chưa cộng điểm được: ' + l1 : 'Số ' + sdt + ' chưa có thẻ thành viên. Muốn tích điểm, bạn đăng ký hộ ở mục Tìm khách.');
       var k = r.k, pp = phieuDangDung(k);
       if (pp && ((pp.buoi || []).length < pp.tong || !pp.tang)) return xong('Khách đang dùng phiếu liệu trình nên không cộng điểm.');
-      congDiem(k, 1);
-      luuKhach(khoa, k, r.cap, function (l2) {
-        if (l2) return xong('Chưa cộng điểm được, bạn cộng tay ở mục Tìm khách.');
+      layLichSu(khoa, function (l3, ds) {
+        if (l3) return xong('Chưa cộng điểm được: ' + l3 + ' Bạn cộng tay ở mục Tìm khách.');
+        var cu = daCongHomNay(ds);
+        if (cu.length) return xong('Hôm nay khách đã được cộng điểm rồi (' + (cu[0].nguoi || 'không ghi tên') + ' ghi), nên sổ không cộng thêm. Nếu khách làm thêm một lượt khác, bạn cộng tay ở mục Tìm khách.');
+        congDiem(k, 1);
         var dv = SO_DV.filter(function (d) { return du[d[0]]; }).map(function (d) { return d[1]; }).join(', ') || 'Làm dịch vụ';
-        ghiLichSu(khoa, dv, 1, nv);
-        xong('Khách có thẻ: đã cộng 1 điểm, giờ có ' + k.diem + ' điểm.');
+        var lsId = 'so' + Date.now() + Math.random().toString(36).slice(2, 8);
+        var ls = { ngay: ngayNay(), noiDung: dv + ' (ghi từ sổ)', diem: 1, nguoi: nv || '', email: (localStorage.getItem('tt_email') || ''), thoiGian: new Date().toISOString() };
+        luuKhachKemLichSu(khoa, k, r.cap, ls, lsId, function (l2) {
+          if (!l2) return xong('Khách có thẻ: đã cộng 1 điểm, giờ có ' + k.diem + ' điểm.');
+          goiFS('GET', 'khach/' + khoa + '/lichsu/' + lsId, null, function (l4) {
+            xong(l4 ? 'Chưa cộng điểm được, bạn cộng tay ở mục Tìm khách.' : 'Khách có thẻ: đã cộng 1 điểm.');
+          });
+        });
       });
     });
   });
@@ -1403,7 +1416,7 @@ function guiThang() {
     function xong(okSheet) {
       nutCho('nutguithang', false);
       if (ma || okSheet) {
-        luuLichMoi(ma);
+        luuLichMoi(ma, du);
         baoTin(ma ? 'Đã gửi lịch hẹn đến cơ sở. Khi cơ sở xác nhận, app sẽ báo cho bạn. Bạn xem trạng thái trong mục Thông báo. Cần gấp, bạn gọi ' + SDT_DOC + '.'
           : 'Đã gửi lịch hẹn đến cơ sở. Cơ sở sẽ gọi hoặc nhắn Zalo cho bạn để xác nhận. Cần gấp, bạn gọi ' + SDT_DOC + '.');
         if (coApp('xinQuyen')) try { ThanhTungApp.xinQuyen(); } catch (e) {}
@@ -1421,8 +1434,12 @@ function guiThang() {
     x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8'); x.send(JSON.stringify(du));
   });
 }
-function baoLichMoi(ma, t) {
+function baoLichMoi(ma, t, lan) {
+  lan = lan || 0;
+  function lai() { if (lan < 2) setTimeout(function () { baoLichMoi(ma, t, lan + 1); }, 4000 * (lan + 1)); }
   try { var y = new XMLHttpRequest(); y.open('PATCH', FS + '/lichmoi/' + ma + '?currentDocument.exists=false'); y.timeout = 15000; y.setRequestHeader('Content-Type', 'application/json');
+    y.onload = function () { if (y.status >= 500 || y.status === 429) lai(); };
+    y.onerror = y.ontimeout = lai;
     y.send(JSON.stringify({ fields: { t: veFS(t), taoLuc: veFS(Date.now()) } })); } catch (e) {}
 }
 function taoLichFS(du, xong) {
@@ -1473,11 +1490,9 @@ function soThongBao() {
   if (lichGan()) n++;
   return n;
 }
-function luuLichMoi(ma) {
-  var ns = document.getElementById('ngay'), gs = document.getElementById('gio'), o = gs.options[gs.selectedIndex];
-  if (!o || !o.getAttribute('data-h')) return;
-  var now = new Date(), d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (+ns.value), +o.getAttribute('data-h'), +o.getAttribute('data-m'));
-  var l = { t: d.getTime(), dv: document.getElementById('dichvu').value, gio: o.textContent, nguoi: document.getElementById('songuoi').value };
+function luuLichMoi(ma, du) {
+  if (!du || !du.t) return;
+  var l = { t: du.t, dv: du.dv, gio: docGio(+du.gio.split(':')[0], +du.gio.split(':')[1]), nguoi: du.so };
   if (ma) { l.id = ma; l.tt = 'cho'; }
   var ds = dsLich().filter(function (x) { return ma ? x.id !== ma : !(x.t === l.t && !x.id); }); ds.push(l); ghiJSON('tt_lich', ds);
   henNhacLich(l); guiTheoDoi();
