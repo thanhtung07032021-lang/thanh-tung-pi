@@ -778,7 +778,7 @@ function dangXuat() {
   _tok = null; _uid = '';
   dsLich().forEach(function (l) { if (coApp('huyLich')) try { ThanhTungApp.huyLich(l.t + 'a'); ThanhTungApp.huyLich(l.t + 'b'); } catch (e) {} });
   baoMayNV(0); if (coApp('theoDoi')) try { ThanhTungApp.theoDoi(''); } catch (e) {}
-  try { ['tt_tv', 'tt_ten', 'tt_sdt', 'tt_email', 'tt_rt', 'tt_nv', 'tt_lich', 'tt_nguoilam', 'tt_daxoa'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+  try { ['tt_tv', 'tt_ten', 'tt_sdt', 'tt_email', 'tt_rt', 'tt_nv', 'tt_lich', 'tt_nguoilam', 'tt_daxoa', 'tt_xacnhan'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
   diToi('#/');
 }
 function xoaDuLieuMay() {
@@ -897,9 +897,33 @@ function kiemNV(xong) {
     if (_uid === CHU_UID) { try { localStorage.setItem('tt_nv', '2'); } catch (e) {} baoMayNV(2); return xong(2); }
     var email = (localStorage.getItem('tt_email') || '').toLowerCase();
     goiFS('GET', 'nhanvien/' + encodeURIComponent(email), null, function (loi, kq) {
-      var la = !loi ? 1 : 0; try { localStorage.setItem('tt_nv', String(la)); } catch (e) {} baoMayNV(la); xong(la);
+      var la = !loi ? 1 : 0; try { localStorage.setItem('tt_nv', String(la)); } catch (e) {} baoMayNV(la);
+      if (!la) return xong(la);
+      function ghi() {
+        var xn = tokenDaXacNhan(); try { localStorage.setItem('tt_xacnhan', xn ? '1' : '0'); } catch (e) {}
+        goiFS('PATCH', 'nhanvien/' + encodeURIComponent(email) + '?updateMask.fieldPaths=daXacNhan&updateMask.fieldPaths=lanVao&updateMask.fieldPaths=uid&currentDocument.exists=true',
+          { fields: goiTruong({ daXacNhan: xn, lanVao: new Date().toISOString(), uid: _uid }) }, function () {});
+        xong(la);
+      }
+      if (tokenDaXacNhan()) return ghi();
+      _tokHet = 0; layToken(function () { ghi(); });
     });
   });
+}
+function tokenDaXacNhan() {
+  try { var p = String(_tok || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '='; return JSON.parse(decodeURIComponent(escape(atob(p)))).email_verified === true; } catch (e) { return false; }
+}
+function chuaXacNhan() { try { return quyenNV() === 1 && localStorage.getItem('tt_xacnhan') === '0'; } catch (e) { return false; } }
+function guiLaiXacNhan() {
+  nutCho('nutxn', true);
+  layToken(function (tok) {
+    if (!tok) { nutCho('nutxn', false); baoNV('Bạn cần đăng nhập lại.'); return; }
+    goiFB('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: tok }, function (loi) { nutCho('nutxn', false); baoNV(loi || 'Đã gửi thư xác nhận. Bạn mở email, bấm đường link trong thư, rồi quay lại bấm nút Tôi đã bấm link. Nhớ xem cả mục Thư rác.'); });
+  });
+}
+function kiemLaiXacNhan() {
+  nutCho('nutxn2', true); _tokHet = 0;
+  kiemNV(function () { nutCho('nutxn2', false); if (chuaXacNhan()) baoNV('Email vẫn chưa được xác nhận. Bạn bấm đường link trong thư rồi thử lại.'); else veTrang(); });
 }
 function baoMayNV(q) { if (coApp('laNhanVien')) try { ThanhTungApp.laNhanVien(!!q); } catch (e) {} }
 function quyenNV() { try { return parseInt(localStorage.getItem('tt_nv') || '0', 10); } catch (e) { return 0; } }
@@ -912,12 +936,14 @@ function trangNhanVien(che) {
   if (!q) return thanhTren('Màn hình nhân viên') + '<section class="the" id="nvchua"><p>Đang kiểm tra quyền nhân viên...</p></section>';
   var s = thanhTren(che === 'so' ? 'Sổ khách hôm nay' : che === 'khach' ? 'Danh sách khách' : (che === 'quanly' ? 'Quản lý nhân viên' : (che === 'lich' ? 'Lịch hẹn khách đặt' : 'Màn hình nhân viên')));
   s += '<div class="ganday nvtab"><a class="nut ' + (che === 'so' ? 'chinh' : 'phu') + '" href="#/nhanvien/so">Sổ khách hôm nay</a><a class="nut ' + (!che ? 'chinh' : 'phu') + '" href="#/nhanvien">Tìm khách, ghi buổi</a><a class="nut ' + (che === 'lich' ? 'chinh' : 'phu') + '" href="#/nhanvien/lich">Lịch hẹn khách đặt</a><a class="nut ' + (che === 'khach' ? 'chinh' : 'phu') + '" href="#/nhanvien/khach">Danh sách khách</a>' + (q === 2 ? '<a class="nut ' + (che === 'quanly' ? 'chinh' : 'phu') + '" href="#/nhanvien/quanly">Quản lý nhân viên</a>' : '') + '<a class="nut phu" href="#/moidangky">Mã QR mời khách đăng ký</a></div>';
+  if (chuaXacNhan()) s += '<section class="the"><h2>Bạn chưa xác nhận email</h2><p>Bạn cần bấm đường link trong thư xác nhận mà app gửi tới email của bạn. Chưa xác nhận thì chưa lưu được điểm, buổi và lịch.</p><button class="nut chinh" id="nutxn" type="button" onclick="guiLaiXacNhan()">Gửi lại thư xác nhận</button><button class="nut phu" id="nutxn2" type="button" onclick="kiemLaiXacNhan()">Tôi đã bấm link, kiểm tra lại</button><div id="thongbao" role="alert" class="an" tabindex="-1"></div></section>';
   if (che === 'so') return s + trangSoKhach();
   if (che === 'khach') return s + '<section class="the" id="dskhach" aria-live="polite"><p>Đang tải danh sách khách...</p></section>';
   if (che === 'lich') return s + '<section class="the" id="dslich" aria-live="polite"><p>Đang tải lịch hẹn...</p></section>';
   if (che === 'quanly') return s + '<section class="the"><h2>Thêm nhân viên</h2><p>Nhân viên tự đăng ký tài khoản trong app trước. Sau đó bạn nhập email nhân viên đó vào đây.</p>' +
     oNhap('nvemail', 'Email nhân viên', 'email', 'inputmode="email" autocapitalize="off"', 'Ví dụ: nhanvien@gmail.com') + oNhap('nvten', 'Tên nhân viên', 'text', '', 'Ví dụ: Mỹ') +
-    '<div style="height:14px"></div><button class="nut chinh" id="nutthemnv" type="button" onclick="themNV()">Thêm nhân viên</button><div id="thongbao" role="alert" class="an"></div></section><section class="the" id="dsnv" aria-live="polite"><p>Đang tải danh sách nhân viên...</p></section>';
+    '<div style="height:14px"></div><button class="nut chinh" id="nutthemnv" type="button" onclick="themNV()">Thêm nhân viên</button><div id="thongbao" role="alert" class="an"></div></section><section class="the" id="dsnv"><p>Đang tải danh sách nhân viên...</p></section>' +
+    '<section class="the"><h2>Việc của từng nhân viên</h2><label for="vnngay">Chọn ngày</label><select id="vnngay" onchange="taiViecNV()">' + Array.apply(null, Array(31)).map(function (x, i) { var v = soNgayISO(i); return '<option value="' + v + '">' + (i === 0 ? 'Hôm nay, ' : i === 1 ? 'Hôm qua, ' : '') + v.slice(8, 10) + '/' + v.slice(5, 7) + '/' + v.slice(0, 4) + '</option>'; }).join('') + '</select><div id="vnds"><p>Đang tải...</p></div></section>';
   var nguoi = ''; try { nguoi = localStorage.getItem('tt_nguoilam') || localStorage.getItem('tt_ten') || ''; } catch (e) {}
   s += '<section class="the"><h2>Tìm khách theo số điện thoại</h2>' + oNhap('nvsdt', 'Số điện thoại của khách', 'tel', 'inputmode="tel"', 'Ví dụ: 0901234567', NV.sdt) +
     '<div style="height:12px"></div><button class="nut chinh" id="nuttim" type="button" onclick="timKhachNV()">Tìm khách</button>' +
@@ -1045,7 +1071,7 @@ function xoaLanNV(i) {
     if (loi0) { nutCho(nut, false); baoNV(loi0); return; }
     k.capNhat = new Date().toISOString();
     var ls = {}; for (var x in r) if (x !== 'id') ls[x] = r[x];
-    ls.huy = true; ls.huyLuc = new Date().toISOString(); ls.huyBoi = nguoi || '';
+    ls.huy = true; ls.huyLuc = new Date().toISOString(); ls.huyBoi = nguoi || ''; ls.huyEmail = localStorage.getItem('tt_email') || '';
     var writes = [{ update: { name: goc, fields: goiTruong(k) }, currentDocument: NV.cap ? { updateTime: NV.cap } : { exists: true } },
       { update: { name: goc + '/lichsu/' + r.id, fields: goiTruong(ls) }, currentDocument: { exists: true } }];
     goiFS('POST', FS + ':commit', { writes: writes }, function (loi, kq, st) {
@@ -1073,7 +1099,7 @@ function suaKhach(nut, doi, tin, noiDung, diem) {
   var lsId = 'ls' + Date.now() + Math.random().toString(36).slice(2, 8);
   function lam(lan) {
     var k = JSON.parse(JSON.stringify(NV.k)); var kq = doi(k, nguoi); if (kq) { nutCho(nut, false); baoNV(kq); return; }
-    var ls = { ngay: ngayNay(), noiDung: noiDung, diem: diem, nguoi: nguoi || '', thoiGian: new Date().toISOString() };
+    var ls = { ngay: ngayNay(), noiDung: noiDung, diem: diem, nguoi: nguoi || '', email: (localStorage.getItem('tt_email') || ''), thoiGian: new Date().toISOString() };
     luuKhachKemLichSu(NV.khoa, k, NV.cap, ls, lsId, function (loi, cap, st) {
       if (!loi) { nutCho(nut, false); NV.k = k; NV.cap = cap; veKhachNV(tin(k)); return; }
       goiFS('GET', 'khach/' + NV.khoa + '/lichsu/' + lsId, null, function (l3) {
@@ -1143,19 +1169,66 @@ function themNV() {
 function xoaNV(email) {
   goiFS('DELETE', 'nhanvien/' + encodeURIComponent(email), null, function (loi) { baoNV(loi || 'Đã bỏ quyền nhân viên của ' + email + '.'); taiDSNV(); });
 }
+function gioNgay(iso) { var d = new Date(iso); if (isNaN(d)) return ''; return hai(d.getHours()) + ' giờ ' + hai(d.getMinutes()) + ', ngày ' + hai(d.getDate()) + '/' + hai(d.getMonth() + 1); }
+function khoaTen(t) { return boDau(t).replace(/\s+/g, ' ').trim(); }
+function taiViecNV() {
+  var o = document.getElementById('vnds'); if (!o) return; o.innerHTML = '<p>Đang tải...</p>';
+  var ngay = document.getElementById('vnngay').value, p = ngay.split('-');
+  var dau = new Date(+p[0], +p[1] - 1, +p[2]), cuoi = new Date(+p[0], +p[1] - 1, +p[2] + 1);
+  var ng = {}, xong = 0, loiLs = '', loiSo = '', so = null;
+  function lay(ten) { var k = khoaTen(ten) || 'khong ghi ten'; if (!ng[k]) ng[k] = { ten: ten || 'Không ghi tên', khach: 0, tien: 0, cong: 0, diem: 0, doi: 0, buoi: 0, tang: 0, phieu: 0, biXoa: 0, xoa: 0 }; return ng[k]; }
+  function ve() {
+    if (++xong < 2 || !document.getElementById('vnds')) return;
+    var ds = Object.keys(ng).map(function (k) { return ng[k]; });
+    var s = '<p>Ngày ' + p[2] + '/' + p[1] + '/' + p[0] + '. Số khách và tiền lấy từ Sổ khách. Điểm, buổi và lần xóa lấy từ lịch sử thẻ khách.</p>';
+    if (loiSo) s += '<p>Sổ khách: ' + esc(loiSo) + '</p>';
+    if (loiLs) s += '<p>Lịch sử thẻ: ' + esc(loiLs) + '</p>';
+    if (!ds.length) s += '<p>Ngày này chưa có việc nào được ghi.</p>';
+    s += ds.map(function (n) {
+      var c = [];
+      if (so) c.push(n.khach + ' khách trong sổ, ' + n.tien + ' nghìn đồng');
+      if (n.cong) c.push('cộng điểm ' + n.cong + ' lần, tổng ' + n.diem + ' điểm');
+      if (n.buoi) c.push('ghi ' + n.buoi + ' buổi liệu trình');
+      if (n.tang) c.push('ghi ' + n.tang + ' buổi tặng');
+      if (n.phieu) c.push('tạo ' + n.phieu + ' phiếu liệu trình');
+      if (n.doi) c.push('đổi thưởng ' + n.doi + ' lần');
+      if (n.biXoa) c.push(n.biXoa + ' việc đã bị xóa vì ghi nhầm');
+      if (n.xoa) c.push('đã xóa ' + n.xoa + ' việc ghi nhầm');
+      return '<h3>' + esc(n.ten) + '</h3><p>' + esc(c.length ? c.map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); }).join('. ') + '.' : 'Không có việc.') + '</p>';
+    }).join('');
+    document.getElementById('vnds').innerHTML = s;
+  }
+  soGoi('GET', { ngay: ngay }, function (loi, kq) {
+    if (loi) loiSo = loi; else { so = kq; (kq.ds || []).forEach(function (r) { var n = lay(r.nv); n.khach++; n.tien += (+r.tm || 0) + (+r.ck || 0); }); }
+    ve();
+  });
+  goiFS('POST', FS + ':runQuery', { structuredQuery: { from: [{ collectionId: 'lichsu', allDescendants: true }],
+    where: { compositeFilter: { op: 'AND', filters: [
+      { fieldFilter: { field: { fieldPath: 'thoiGian' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: dau.toISOString() } } },
+      { fieldFilter: { field: { fieldPath: 'thoiGian' }, op: 'LESS_THAN', value: { stringValue: cuoi.toISOString() } } }] } }, limit: 3000 } }, function (loi, kq) {
+    if (loi) loiLs = loi === 'Có lỗi khi lưu, bạn thử lại.' ? 'Chưa đọc được.' : loi;
+    else (kq || []).forEach(function (x) {
+      if (!x.document) return; var r = docTruong(x.document.fields || {}), n = lay(r.nguoi), d = parseInt(r.diem, 10) || 0, nd = String(r.noiDung || '');
+      if (r.huy) { n.biXoa++; lay(r.huyBoi).xoa++; return; }
+      if (d > 0) { n.cong++; n.diem += d; } else if (d < 0) n.doi++;
+      else if (/^Ghi buổi/.test(nd)) n.buoi++; else if (/buổi tặng/.test(nd)) n.tang++; else if (/^Tạo phiếu/.test(nd)) n.phieu++;
+    });
+    ve();
+  });
+}
 function taiDSNV() {
   var o = document.getElementById('dsnv'); if (!o) return;
   goiFS('GET', 'nhanvien?pageSize=100', null, function (loi, kq) {
     if (loi) { o.innerHTML = '<p>' + loi + '</p>'; return; }
     var ds = (kq.documents || []).map(function (d) { return docTruong(d.fields || {}); });
-    o.innerHTML = '<h2>Nhân viên hiện có</h2>' + (ds.length ? ds.map(function (n) { return '<p>' + esc((n.ten || '') + ' ' + n.email) + '</p><button class="nut do" type="button" onclick="xoaNV(\'' + esc(String(n.email).replace(/[^a-z0-9@._+-]/gi, '')) + '\')">Bỏ quyền ' + esc(n.ten || n.email) + '</button>'; }).join('') : '<p>Chưa có nhân viên nào.</p>');
+    o.innerHTML = '<h2>Nhân viên hiện có: ' + ds.length + ' người</h2>' + (ds.length ? ds.map(function (n) { return '<p>' + esc((n.ten || '') + ', ' + n.email + '. ' + (n.daXacNhan === true ? 'Đã xác nhận email.' : n.lanVao ? 'Chưa xác nhận email, chưa lưu được việc.' : 'Chưa mở màn hình nhân viên lần nào.') + (n.lanVao ? ' Vào app lần cuối ' + gioNgay(n.lanVao) + '.' : '')) + '</p><button class="nut do" type="button" onclick="xoaNV(\'' + esc(String(n.email).replace(/[^a-z0-9@._+-]/gi, '')) + '\')">Bỏ quyền ' + esc(n.ten || n.email) + '</button>'; }).join('') : '<p>Chưa có nhân viên nào.</p>');
   });
 }
 function sauVeNhanVien(che) {
   if (document.getElementById('nvchua')) { kiemNV(function (q) { var o = document.getElementById('nvchua'); if (!o) return; if (q) veTrang(); else o.innerHTML = '<p>Tài khoản này chưa có quyền nhân viên. Bạn nhờ chủ cơ sở thêm email của bạn.</p>'; }); return; }
   if (che === 'khach') taiDSKhach();
   if (!che) taiChonKhach();
-  if (che === 'quanly') taiDSNV();
+  if (che === 'quanly') { taiDSNV(); taiViecNV(); }
   if (che === 'lich') taiDSLichNV();
   if (che === 'so') taiSo();
 }
