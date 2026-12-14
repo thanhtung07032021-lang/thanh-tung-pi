@@ -501,11 +501,14 @@ function dinhGia(v) {
   return n.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đồng';
 }
 var GIA_LAM_THEM = {};
+/* Dịch vụ chính chỉ dùng trong Sổ khách, không hiện ở bảng giá cho khách (mã rieng_... trong bảng giá). */
+var GIA_RIENG = [['dsh', 'Điện sinh học, làm riêng', 300]];
 function apBangGia(hang) {
   var doi = false;
   if (!hang || !hang.length) return false;
   hang.forEach(function (r) {
     var id = String(r[0] || '').trim(), gia = String(r[2] || '').trim();
+    if (id.indexOf('rieng_') === 0) { GIA_RIENG.forEach(function (x) { if (x[0] === id.slice(6)) { var gr = parseInt(gia.replace(/\D/g, ''), 10) / 1000 || x[2]; if (x[2] !== gr) { x[2] = gr; doi = true; } } }); return; }
     if (id.indexOf('them_') === 0) { var gt = /\d/.test(gia) ? (parseInt(gia.replace(/\D/g, ''), 10) / 1000 || 0) : 0; if (GIA_LAM_THEM[id.slice(5)] !== gt) { GIA_LAM_THEM[id.slice(5)] = gt; doi = true; } return; }
     if (!id || !/\d/.test(gia)) return;
     var g = dinhGia(gia), d = timDV(id);
@@ -1359,7 +1362,7 @@ function sauVeNhanVien(che) {
 var SO_DV = [['hap', 'H.áp'], ['dichvu', 'Dịch vụ'], ['combo', 'Combo'], ['gtm', 'Giãn tĩnh mạch'], ['dienxung', 'Điện xung'], ['giachoi', 'Giác hơi'], ['dsh', 'Điện sinh học']];
 var SO_NV = ['Hiển', 'Sinh', 'Đạt', 'Huy', 'Tùng'];
 /* Bản 3.7: cột Dịch vụ không đếm tay nữa, mà tự ghi 1 khi chọn tên dịch vụ chính. */
-var SO_DV_THEM = SO_DV.filter(function (d) { return d[0] !== 'dichvu'; });
+var SO_DV_THEM = SO_DV.filter(function (d) { return d[0] !== 'dichvu' && d[0] !== 'hap'; });
 var _tenNV = null;
 function dsTenNV() { return _tenNV && _tenNV.length ? _tenNV : (docJSON('tt_tennv', null) || SO_NV); }
 function oChonNguoi(id, nhan) {
@@ -1630,7 +1633,8 @@ var SB = { ds: [], ngay: '', dang: {}, xoaCho: -1, hen: null };
 var SB_COT = ['ten', 'dv'].concat(SO_DV_THEM.map(function (d) { return d[0]; })).concat(['nv', 'tra', 'tm', 'ck', 'sdt', 'ghichu']);
 function sbDichVu() {
   return DICH_VU.map(function (d) { return [d.ten, parseInt(String(d.gia).replace(/\D/g, ''), 10) / 1000 || 0]; })
-    .concat(GIA_THEM.map(function (g) { return [g[0], parseInt(String(g[1]).replace(/\D/g, ''), 10) / 1000 || 0]; }));
+    .concat(GIA_THEM.map(function (g) { return [g[0], parseInt(String(g[1]).replace(/\D/g, ''), 10) / 1000 || 0]; }))
+    .concat(GIA_RIENG.map(function (g) { return [g[1], g[2]]; }));
 }
 function sbTachGhiChu(g) {
   g = String(g || ''); var ds = sbDichVu();
