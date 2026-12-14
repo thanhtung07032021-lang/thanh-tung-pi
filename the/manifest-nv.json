@@ -20,6 +20,6 @@
  "id": "./#/nhanvien",
  "name": "Thanh Tùng - Nhân viên",
  "short_name": "TT Nhân viên",
- "start_url": "./#/nhanvien",
+ "start_url": "./#/nhanvien/bang",
  "scope": "./"
 }
