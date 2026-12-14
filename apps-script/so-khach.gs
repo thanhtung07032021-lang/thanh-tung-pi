@@ -19,21 +19,23 @@ var COT_SO = ['hap', 'dichvu', 'combo', 'gtm', 'dienxung', 'giachoi', 'dsh', 'tm
 
 function traVe(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
+/* Trả về email người gửi (lấy từ mã đăng nhập, không tin dữ liệu app gửi) nếu là chủ hoặc nhân viên đã xác nhận email; không phải thì trả về ''. */
 function laNhanVien(tok) {
-  if (!tok) return false;
-  var c = CacheService.getScriptCache(), k = 'nv2_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, tok));
-  var nho = c.get(k); if (nho) return nho === '1';
+  if (!tok) return '';
+  var c = CacheService.getScriptCache(), k = 'nv3_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, tok));
+  var nho = c.get(k); if (nho) return nho === '0' ? '' : nho;
   var r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + FB_KEY, {
     method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: tok }), muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) return false;
-  var u = (JSON.parse(r.getContentText()).users || [])[0]; if (!u) return false;
+  if (r.getResponseCode() !== 200) return '';
+  var u = (JSON.parse(r.getContentText()).users || [])[0]; if (!u) return '';
   var ok = u.localId === CHU_UID;
   if (!ok && u.email && u.emailVerified === true) {
     var f = UrlFetchApp.fetch(FS + 'nhanvien/' + encodeURIComponent(String(u.email).toLowerCase()), { headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true });
     ok = f.getResponseCode() === 200;
   }
-  c.put(k, ok ? '1' : '0', 600);
-  return ok;
+  var email = ok ? String(u.email || ('chu:' + u.localId)).toLowerCase() : '';
+  c.put(k, email || '0', 600);
+  return email;
 }
 
 function fileThang(ym) {
@@ -72,8 +74,8 @@ function trangNgay(iso) {
 }
 
 function docNgay(sh) {
-  var v = sh.getRange('B3:Q42').getValues(), ds = [];
-  v.forEach(function (r, i) { if (String(r[0]).trim()) { var o = { dong: i + 3 }; COT.forEach(function (c, j) { o[c] = r[j]; }); ds.push(o); } });
+  var v = sh.getRange('B3:Q42').getValues(), gc = sh.getRange('B3:B42').getNotes(), ds = [];
+  v.forEach(function (r, i) { if (String(r[0]).trim()) { var o = { dong: i + 3, ghiboi: gc[i][0] || '' }; COT.forEach(function (c, j) { o[c] = r[j]; }); ds.push(o); } });
   return ds;
 }
 
@@ -85,7 +87,8 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
     var d = JSON.parse(e.postData.contents);
-    if (!laNhanVien(d.tok)) return traVe({ ok: false, loi: 'Tài khoản này chưa có quyền nhân viên, hoặc chưa xác nhận email.' });
+    var nguoi = laNhanVien(d.tok);
+    if (!nguoi) return traVe({ ok: false, loi: 'Tài khoản này chưa có quyền nhân viên, hoặc chưa xác nhận email.' });
     if (!/^\d{4}-\d\d-\d\d$/.test(d.ngay || '')) return traVe({ ok: false, loi: 'Thiếu ngày.' });
     if (d.lenh === 'doc') {
       var t0 = trangNgay(d.ngay);
@@ -99,6 +102,7 @@ function doPost(e) {
       var tenCu = String(sh.getRange(dong, 2).getValue()).trim();
       if (String(d.ten || '').trim() && tenCu !== String(d.ten).trim()) return traVe({ ok: false, loi: 'Sổ vừa thay đổi, bạn tải lại sổ rồi thử lại.' });
       sh.getRange(dong, 2, 1, COT.length).clearContent();
+      sh.getRange(dong, 2).clearNote();
       SpreadsheetApp.flush();
       return traVe({ ok: true, trang: t.ten, ds: docNgay(sh) });
     }
@@ -123,6 +127,9 @@ function doPost(e) {
       return /^[=+\-@]/.test(s) ? "'" + s : s;
     });
     sh.getRange(dong, 2, 1, COT.length).setValues([hang]);
+    // Ghi chú ở ô tên: ai ghi (email từ mã đăng nhập) và lúc nào, để chủ xem việc từng người. Không đổi bố cục cột.
+    var o2 = sh.getRange(dong, 2), luc = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm'), cu = d.dong ? o2.getNote() : '';
+    o2.setNote((cu ? cu + '\n' : '') + (d.dong ? 'Sửa bởi ' : 'Ghi bởi ') + nguoi + ' lúc ' + luc);
     SpreadsheetApp.flush();
     return traVe({ ok: true, dong: dong, trang: t.ten, ds: docNgay(sh) });
   } catch (err) {
