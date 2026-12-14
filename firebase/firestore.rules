@@ -1,4 +1,4 @@
-// Luật Firestore bản 3.7: phân quyền Chủ, Quản trị, Nhân viên.
+// Luật Firestore bản 3.7 (sửa 2): phân quyền Chủ, Quản trị, Nhân viên; thêm danh sách kỹ thuật viên.
 // Dán toàn bộ tệp này vào Firebase > Firestore Database > Rules, rồi bấm Publish.
 // Khôi phục: dán lại tệp "Quy tắc Firestore đang chạy 13-12-2026" trên Drive, hoặc chọn bản cũ trong lịch sử Rules.
 rules_version = '2';
@@ -112,6 +112,17 @@ service cloud.firestore {
         allow delete: if laQuanTri()
           || (daDangNhap() && get(/databases/$(database)/documents/khach/$(khoa)).data.get('uid', '') == request.auth.uid);
       }
+    }
+
+    // ----- Kỹ thuật viên (bản 3.7): chỉ là tên để chọn người làm, không có tài khoản -----
+    // Nhân viên xem danh sách. Chủ và Quản trị thêm, sửa, bỏ tên.
+    match /ktv/{id} {
+      allow read: if laNhanVien();
+      allow create, update: if laQuanTri()
+        && request.resource.data.keys().hasOnly(['ten', 'ngayThem'])
+        && chuHopLe(request.resource.data.ten, 40)
+        && (!('ngayThem' in request.resource.data) || (request.resource.data.ngayThem is string && request.resource.data.ngayThem.size() <= 20));
+      allow delete: if laQuanTri();
     }
 
     // ----- Khách xin xóa dữ liệu -----
