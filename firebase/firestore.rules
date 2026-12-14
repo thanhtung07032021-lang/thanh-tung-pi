@@ -1,0 +1,151 @@
+// Luật Firestore bản 3.7: phân quyền Chủ, Quản trị, Nhân viên.
+// Dán toàn bộ tệp này vào Firebase > Firestore Database > Rules, rồi bấm Publish.
+// Khôi phục: dán lại tệp "Quy tắc Firestore đang chạy 13-12-2026" trên Drive, hoặc chọn bản cũ trong lịch sử Rules.
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ----- Ai là ai -----
+    function daDangNhap() { return request.auth != null; }
+    function laChu() { return daDangNhap() && request.auth.uid == 'EPIOJ1vyBZVkcJpvOWGOviNlR703'; }
+    function emailToi() { return request.auth.token.email.lower(); }
+    function emailDaXacMinh() {
+      return daDangNhap() && request.auth.token.email != null && request.auth.token.email_verified == true;
+    }
+    function hoSoNV() { return /databases/$(database)/documents/nhanvien/$(emailToi()); }
+    // Nhân viên: có tên trong danh sách nhanvien và đã xác minh email. Chủ luôn có quyền.
+    function laNhanVien() { return laChu() || (emailDaXacMinh() && exists(hoSoNV())); }
+    // Quản trị: nhân viên có vaiTro = 'quantri'. Chủ luôn có quyền.
+    function laQuanTri() {
+      return laChu() || (emailDaXacMinh() && exists(hoSoNV()) && get(hoSoNV()).data.get('vaiTro', 'nhanvien') == 'quantri');
+    }
+    function chuHopLe(s, toiDa) {
+      return s is string && s.size() >= 1 && s.size() <= toiDa && !s.matches('.*[<>].*');
+    }
+    function chiDoi(ds) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(ds); }
+
+    // ----- Danh sách nhân viên -----
+    // Chủ: thêm, sửa, bỏ mọi người, kể cả Quản trị.
+    // Quản trị: chỉ thêm, sửa, bỏ người có quyền Nhân viên. Không nâng ai, kể cả mình, lên Quản trị.
+    // Nhân viên: xem danh sách tên; chỉ tự ghi lúc vào app, uid và trạng thái xác minh email của chính mình.
+    match /nhanvien/{email} {
+      function laNguoiThuong(d) { return d.get('vaiTro', 'nhanvien') == 'nhanvien'; }
+      function hoSoHopLe() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['email', 'ten', 'vaiTro', 'ngayThem', 'daXacNhan', 'lanVao', 'uid'])
+          && d.email == email && email == email.lower()
+          && (!('ten' in d) || d.ten == '' || chuHopLe(d.ten, 40))
+          && d.get('vaiTro', 'nhanvien') in ['nhanvien', 'quantri'];
+      }
+      allow get: if laNhanVien() || (emailDaXacMinh() && emailToi() == email) || (daDangNhap() && request.auth.token.email != null && emailToi() == email);
+      allow list: if laNhanVien();
+      allow create: if hoSoHopLe() && (laChu() || (laQuanTri() && laNguoiThuong(request.resource.data)));
+      allow update: if hoSoHopLe() && (
+        laChu()
+        || (laQuanTri() && laNguoiThuong(resource.data) && laNguoiThuong(request.resource.data))
+        || (emailDaXacMinh() && emailToi() == email && chiDoi(['daXacNhan', 'lanVao', 'uid'])
+            && request.resource.data.uid == request.auth.uid && request.resource.data.daXacNhan == true)
+        || (daDangNhap() && request.auth.token.email != null && emailToi() == email && chiDoi(['daXacNhan', 'lanVao', 'uid'])
+            && request.resource.data.uid == request.auth.uid && request.resource.data.daXacNhan == false));
+      allow delete: if laChu() || (laQuanTri() && laNguoiThuong(resource.data));
+    }
+
+    // ----- Nhật ký việc: mỗi lần cộng điểm, ghi buổi, đổi thưởng, xóa nhầm -----
+    // Máy chủ đóng dấu email, uid và giờ thật của người làm. Không ai sửa hay xóa được, kể cả chủ.
+    match /viec/{id} {
+      allow create: if laNhanVien()
+        && request.resource.data.keys().hasOnly(['email', 'uid', 'ten', 'ngay', 'luc', 'loai', 'noiDung', 'diem', 'khoa', 'lsId'])
+        && request.resource.data.keys().hasAll(['email', 'uid', 'ngay', 'luc', 'loai', 'khoa'])
+        && request.resource.data.email == emailToi()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.luc == request.time
+        && request.resource.data.ngay is string && request.resource.data.ngay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.loai in ['cong', 'doi', 'buoi', 'tang', 'phieu', 'so', 'xoa', 'khac']
+        && request.resource.data.khoa is string && request.resource.data.khoa.size() == 64
+        && (!('ten' in request.resource.data) || request.resource.data.ten == '' || chuHopLe(request.resource.data.ten, 40))
+        && (!('noiDung' in request.resource.data) || (request.resource.data.noiDung is string && request.resource.data.noiDung.size() <= 200))
+        && (!('diem' in request.resource.data) || request.resource.data.diem is int);
+      // Chủ và Quản trị xem việc của mọi người. Nhân viên chỉ xem việc của chính mình.
+      allow read: if laQuanTri() || (laNhanVien() && resource.data.email == emailToi());
+      allow update, delete: if false;
+    }
+
+    // ----- Thẻ khách -----
+    function theMoiHopLe() {
+      let d = request.resource.data;
+      return daDangNhap()
+        && d.keys().hasOnly(['ten', 'sdt', 'ma', 'diem', 'daTich', 'daDoi', 'ngayDangKy', 'capNhat', 'uid'])
+        && d.diem == 0 && d.daTich == 0 && d.daDoi == 0
+        && chuHopLe(d.ten, 80)
+        && d.sdt is string && d.sdt.matches('^[0-9]{9,11}$')
+        && (!('uid' in d) || d.uid == request.auth.uid);
+    }
+    // Mỗi lần nhân viên sửa thẻ phải kèm một dòng nhật ký việc mới, do chính người đó ghi, trong cùng lần lưu.
+    function suaCoNhatKy(khoa) {
+      let d = request.resource.data;
+      let vp = /databases/$(database)/documents/viec/$(d.get('viecId', 'khong'));
+      return d.get('suaBoi', '') == emailToi()
+        && !exists(vp) && existsAfter(vp)
+        && getAfter(vp).data.khoa == khoa && getAfter(vp).data.email == emailToi();
+    }
+    match /khach/{khoa} {
+      allow get: if daDangNhap();
+      allow list: if laNhanVien();
+      allow create: if laNhanVien() || theMoiHopLe();
+      allow update: if laChu() || (laNhanVien() && suaCoNhatKy(khoa));
+      // Xóa thẻ: chỉ Chủ, Quản trị, hoặc chính khách xóa thẻ do mình tạo (xóa tài khoản).
+      allow delete: if laQuanTri() || (daDangNhap() && resource.data.get('uid', '') == request.auth.uid);
+
+      match /lichsu/{id} {
+        allow read: if daDangNhap();
+        allow create: if laNhanVien()
+          && request.resource.data.get('email', '') == emailToi()
+          && request.resource.data.get('uid', '') == request.auth.uid
+          && request.resource.data.get('luc', null) == request.time;
+        // Đánh dấu xóa nhầm: chỉ thêm các trường huy, không sửa nội dung cũ.
+        // Nhân viên chỉ gỡ được việc ghi trong 18 giờ qua; Chủ và Quản trị gỡ được việc cũ hơn.
+        allow update: if laNhanVien() && resource.data.get('huy', false) != true
+          && chiDoi(['huy', 'huyLuc', 'huyBoi', 'huyEmail'])
+          && request.resource.data.huy == true && request.resource.data.huyEmail == emailToi()
+          && (laQuanTri() || (resource.data.get('luc', null) is timestamp && resource.data.luc > request.time - duration.value(18, 'h')));
+        allow delete: if laQuanTri()
+          || (daDangNhap() && get(/databases/$(database)/documents/khach/$(khoa)).data.get('uid', '') == request.auth.uid);
+      }
+    }
+
+    // ----- Khách xin xóa dữ liệu -----
+    match /yeucauxoa/{khoa} {
+      allow create, update: if daDangNhap() && request.resource.data.keys().hasOnly(['khoa', 'uid', 'luc'])
+        && request.resource.data.khoa == khoa && request.resource.data.uid == request.auth.uid;
+      allow read, delete: if laQuanTri();
+    }
+
+    // ----- Lịch hẹn khách đặt -----
+    match /lichhen/{id} {
+      allow get: if true;
+      allow list: if laNhanVien() || (daDangNhap() && resource.data.uid == request.auth.uid);
+      allow create: if request.resource.data.trangthai == 'cho'
+        && request.resource.data.keys().hasOnly(['ten','sdt','dv','ngay','gio','so','ghichu','t','trangthai','taoLuc','khoa','uid'])
+        && request.resource.data.keys().hasAll(['ten','sdt','dv','ngay','gio','so','t','trangthai'])
+        && chuHopLe(request.resource.data.ten, 80)
+        && request.resource.data.sdt is string && request.resource.data.sdt.size() >= 9 && request.resource.data.sdt.size() <= 20
+        && request.resource.data.dv is string && request.resource.data.dv.size() <= 80
+        && request.resource.data.ngay is string && request.resource.data.ngay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.gio is string && request.resource.data.gio.matches('^[0-9]{2}:[0-9]{2}$')
+        && request.resource.data.so is string && request.resource.data.so.size() <= 20
+        && (!('ghichu' in request.resource.data) || (request.resource.data.ghichu is string && request.resource.data.ghichu.size() <= 500))
+        && (!('khoa' in request.resource.data) || (request.resource.data.khoa is string && request.resource.data.khoa.size() == 64))
+        && (!('taoLuc' in request.resource.data) || request.resource.data.taoLuc is int)
+        && request.resource.data.t is int
+        && request.resource.data.t >= request.time.toMillis() - 15 * 60000
+        && request.resource.data.t <= request.time.toMillis() + 14 * 86400000
+        && (!('uid' in request.resource.data) || (daDangNhap() && request.resource.data.uid == request.auth.uid));
+      // Nhân viên xác nhận hoặc báo không nhận. Khách tự hủy lịch của mình.
+      allow update: if laNhanVien()
+        || (daDangNhap() && resource.data.get('uid', '') == request.auth.uid
+            && chiDoi(['trangthai', 'huyLuc']) && request.resource.data.trangthai == 'khachhuy');
+      allow delete: if laQuanTri() || (daDangNhap() && resource.data.get('uid', '') == request.auth.uid);
+    }
+  }
+}
