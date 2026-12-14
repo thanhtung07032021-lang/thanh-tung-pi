@@ -1506,7 +1506,7 @@ function trangSoKhach() {
 function chonDVChinh() {
   var v = document.getElementById('sodvchinh').value, gia = 0; sbDichVu().forEach(function (d) { if (d[0] === v) gia = d[1]; });
   var tm = document.getElementById('sotm'), ck = document.getElementById('sock');
-  if (v && gia && !(+tm.value) && !(+ck.value)) oTienSo().value = gia;
+  if (v && gia && !(+tm.value) && !(+ck.value) && !layDV('combo')) oTienSo().value = gia;
 }
 function oTienSo() { var t = document.getElementById('sotra'); return document.getElementById(t && t.value === 'ck' ? 'sock' : 'sotm'); }
 function doiTraSo() {
@@ -1517,7 +1517,8 @@ function congTienThem(k, d) { var g = GIA_LAM_THEM[k] || 0; if (!g || !d) return
 function datDVChinh(v) { var o = document.getElementById('sodvchinh'); if (!o) return; if (v && ![].some.call(o.options, function (x) { return x.value === v; })) { var n = document.createElement('option'); n.value = v; n.textContent = v; o.appendChild(n); } o.value = v || ''; }
 function datDV(id, n) { var o = document.getElementById('sodv_' + id); if (!o) return; n = Math.max(0, Math.min(9, n | 0)); o.dataset.so = n; o.textContent = n; }
 function layDV(id) { var o = document.getElementById('sodv_' + id); return o ? (+o.dataset.so || 0) : 0; }
-function demDV(id, d) { var cu = layDV(id); datDV(id, cu + d); congTienThem(id, layDV(id) - cu); var t = document.getElementById('sodvt_' + id); var o = document.getElementById('sodv_' + id); if (o && t) o.textContent = layDV(id); }
+function demDV(id, d) { var cu = layDV(id); datDV(id, cu + d); congTienThem(id, layDV(id) - cu);
+  if (id === 'combo' && (!cu) !== (!layDV(id))) { var gc = giaDVChinh((document.getElementById('sodvchinh') || {}).value), o = oTienSo(); if (gc && o) { var v = (+o.value || 0) + (cu ? gc : -gc); o.value = v > 0 ? v : ''; } } var t = document.getElementById('sodvt_' + id); var o = document.getElementById('sodv_' + id); if (o && t) o.textContent = layDV(id); }
 function soGoi(kieu, du, xong) {
   var url = soURL();
   if (!url) return xong('Sổ khách chưa được nối. Chủ cơ sở cần dán địa chỉ sổ vào Google Sheet cài đặt, dòng SoKhach.');
@@ -1563,7 +1564,8 @@ function veSo(kq) {
   var o = document.getElementById('dsso'); if (!o) return;
   SO.ds = kq.ds || []; SO.xoaCho = -1;
   var ds = kq.ds || [], tm = 0, ck = 0; ds.forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; });
-  var s = '<h2>Sổ ngày ' + esc(kq.trang) + ': ' + ds.length + ' khách</h2><p>Tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn đồng.</p>';
+  var nc = ds.filter(function (r) { return +r.combo > 0; }).length;
+  var s = '<h2>Sổ ngày ' + esc(kq.trang) + ': ' + ds.length + ' khách</h2><p>Trong đó ' + nc + ' khách dùng combo đã trả trước, ' + (ds.length - nc) + ' khách trả tiền.</p><p>Tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn đồng.</p>';
   s += ds.length ? '<ul class="buoi">' + ds.map(function (r, i) {
     var dv = SO_DV_THEM.filter(function (d) { return +r[d[0]]; }).map(function (d) { return d[1] + (+r[d[0]] > 1 ? ' ' + r[d[0]] + ' lần' : ''); }).join(', ');
     return '<li><span>' + (i + 1) + '. ' + esc(r.ten + (dv ? ', ' + dv : '') + (r.nv ? ', ' + r.nv + ' làm' : '') + (r.ghichu ? ', ghi chú: ' + r.ghichu : '')) + '</span><b>' + ((+r.tm || 0) + (+r.ck || 0)) + ' nghìn</b>' +
@@ -1631,6 +1633,7 @@ function congDiemTuSo(du, nv, xong) {
 /* ===== Sổ khách dạng bảng (bản 3.7): giống file Excel, cho nhân viên dùng trên máy tính ===== */
 var SB = { ds: [], ngay: '', dang: {}, xoaCho: -1, hen: null };
 var SB_COT = ['ten', 'dv'].concat(SO_DV_THEM.map(function (d) { return d[0]; })).concat(['nv', 'tra', 'tm', 'ck', 'sdt', 'ghichu']);
+function giaDVChinh(ten) { var g = 0; sbDichVu().forEach(function (d) { if (d[0] === ten) g = d[1]; }); return g; }
 function sbDichVu() {
   return DICH_VU.map(function (d) { return [d.ten, parseInt(String(d.gia).replace(/\D/g, ''), 10) / 1000 || 0]; })
     .concat(GIA_THEM.map(function (g) { return [g[0], parseInt(String(g[1]).replace(/\D/g, ''), 10) / 1000 || 0]; }))
@@ -1681,9 +1684,9 @@ function sbVe(giuO) {
 }
 function sbTong() {
   var o = document.getElementById('sbtong'); if (!o) return;
-  var tm = 0, ck = 0, so = 0, theo = {};
-  SB.ds.forEach(function (r) { if (!String(r.ten).trim()) return; so++; var a = +r.tm || 0, c = +r.ck || 0; tm += a; ck += c; var n = r.nv || 'Chưa chọn kỹ thuật viên'; theo[n] = theo[n] || { so: 0, tien: 0 }; theo[n].so++; theo[n].tien += a + c; });
-  o.innerHTML = '<h2>Tổng ngày ' + sbNgay().slice(8, 10) + '/' + sbNgay().slice(5, 7) + ': ' + so + ' khách</h2><p>Tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn đồng.</p>' +
+  var tm = 0, ck = 0, so = 0, nc = 0, theo = {};
+  SB.ds.forEach(function (r) { if (!String(r.ten).trim()) return; so++; if (+r.combo > 0) nc++; var a = +r.tm || 0, c = +r.ck || 0; tm += a; ck += c; var n = r.nv || 'Chưa chọn kỹ thuật viên'; theo[n] = theo[n] || { so: 0, tien: 0 }; theo[n].so++; theo[n].tien += a + c; });
+  o.innerHTML = '<h2>Tổng ngày ' + sbNgay().slice(8, 10) + '/' + sbNgay().slice(5, 7) + ': ' + so + ' khách</h2><p>Trong đó ' + nc + ' khách dùng combo đã trả trước, ' + (so - nc) + ' khách trả tiền.</p><p>Tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn đồng.</p>' +
     '<h2>Theo từng kỹ thuật viên</h2>' + (Object.keys(theo).length ? '<ul class="gia">' + Object.keys(theo).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (n) { return '<li><span>' + esc(n) + ': ' + theo[n].so + ' khách</span><b>' + theo[n].tien + ' nghìn</b></li>'; }).join('') + '</ul>' : '<p>Chưa có khách.</p>');
 }
 function sbThemDong(focus) {
@@ -1714,6 +1717,10 @@ function taiSoBang(lang) {
 function sbDatO(i, k, v) { var r = SB.ds[i]; r[k] = v; var tr = document.getElementById('sbd' + i), o = tr && tr.querySelector('[data-k="' + k + '"]'); if (o) o.value = v; }
 function sbNhap(e) {
   var t = e.target, i = +t.getAttribute('data-i'), k = t.getAttribute('data-k'), r = SB.ds[i]; if (!r || !k) return;
+  if (k === 'combo' && e.type === 'input' && (!(+r.combo)) !== (!(+t.value)) && +t.value <= 9) {
+    var gcb = giaDVChinh(r.dv), cotb = r.tra === 'ck' ? 'ck' : 'tm';
+    if (gcb) { var vb = (+r[cotb] || 0) + (+r.combo ? gcb : -gcb); sbDatO(i, cotb, vb > 0 ? vb : ''); }
+  }
   if (GIA_LAM_THEM[k] && e.type === 'input') {
     var cu = +r[k] || 0, moi = +t.value || 0;
     var hl = function (x) { return x >= 0 && x <= 9 ? x : 0; }, dd = hl(moi) - hl(cu);
@@ -1731,7 +1738,7 @@ function sbDoi(e) {
   }
   if (k === 'dv' && t.value) {
     var gia = 0; sbDichVu().forEach(function (d) { if (d[0] === t.value) gia = d[1]; });
-    if (!(+r.tm) && !(+r.ck) && gia) sbDatO(i, r.tra === 'ck' ? 'ck' : 'tm', gia);
+    if (!(+r.tm) && !(+r.ck) && gia && !(+r.combo)) sbDatO(i, r.tra === 'ck' ? 'ck' : 'tm', gia);
 
   }
   sbTong();
