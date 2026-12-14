@@ -1497,8 +1497,9 @@ function trangSoKhach() {
   s += '<label for="sodvchinh">Dịch vụ chính, giá</label><select id="sodvchinh" onchange="chonDVChinh()"><option value="">Không làm dịch vụ chính</option>' + sbDichVu().map(function (d) { return '<option value="' + esc(d[0]) + '">' + esc(d[0] + ', ' + d[1] + ' nghìn') + '</option>'; }).join('') + '</select>';
   s += '<fieldset style="border:0;padding:0;margin:14px 0 0"><legend style="font-weight:700">Dịch vụ làm thêm, bấm cộng hoặc trừ số lần</legend>' + SO_DV_THEM.map(function (d) { return '<div class="demdv"><span class="ten" id="sodvt_' + d[0] + '">' + d[1] + '</span><button type="button" aria-label="Bớt 1 ' + d[1] + '" onclick="demDV(\'' + d[0] + '\', -1)">−</button><output id="sodv_' + d[0] + '" aria-live="polite" data-so="0">0</output><button type="button" aria-label="Thêm 1 ' + d[1] + '" onclick="demDV(\'' + d[0] + '\', 1)">+</button></div>'; }).join('') + '</fieldset>';
   s += oChonNguoi('sonv', 'Kỹ thuật viên làm');
-  s += '<label for="sotra">Khách trả bằng</label><select id="sotra" onchange="doiTraSo()"><option value="tm">Tiền mặt</option><option value="ck">Chuyển khoản</option></select>';
-  s += oNhap('sotm', 'Tiền mặt, tính bằng nghìn đồng', 'number', 'inputmode="numeric" min="0"', 'Ví dụ: 300') + oNhap('sock', 'Chuyển khoản, tính bằng nghìn đồng', 'number', 'inputmode="numeric" min="0"', 'Ví dụ: 300');
+  s += '<label for="sotra">Khách trả bằng</label><select id="sotra" onchange="doiTraSo()" oninput="doiTraSo()"><option value="tm">Tiền mặt</option><option value="ck">Chuyển khoản</option></select>';
+  s += oNhap('sotm', 'Tiền mặt, tính bằng nghìn đồng', 'number', 'inputmode="numeric" min="0" oninput="tienSo()"', 'Ví dụ: 300') + oNhap('sock', 'Chuyển khoản, tính bằng nghìn đồng', 'number', 'inputmode="numeric" min="0" oninput="tienSo()"', 'Ví dụ: 300');
+  s += '<p id="sotien" role="status" aria-live="polite" style="font-weight:700;margin:10px 0 0">Chưa có tiền.</p>';
   s += oNhap('soghichu', 'Ghi chú', 'text', '', 'Ví dụ: 1 hộp tỏ gan') + '<div style="height:14px"></div><button class="nut chinh" id="nutso" type="button" onclick="luuSo()">Lưu vào sổ</button><button class="an" id="nuthuysua" type="button" onclick="huySuaSo()">Thôi sửa</button><div id="thongbao" role="alert" class="an" tabindex="-1"></div></section>';
   s += '<section class="the" id="dsso" aria-live="polite"><p>Đang tải sổ...</p></section>';
   return s;
@@ -1507,18 +1508,27 @@ function chonDVChinh() {
   var v = document.getElementById('sodvchinh').value, gia = 0; sbDichVu().forEach(function (d) { if (d[0] === v) gia = d[1]; });
   var tm = document.getElementById('sotm'), ck = document.getElementById('sock');
   if (v && gia && !(+tm.value) && !(+ck.value) && !layDV('combo')) oTienSo().value = gia;
+  tienSo();
 }
 function oTienSo() { var t = document.getElementById('sotra'); return document.getElementById(t && t.value === 'ck' ? 'sock' : 'sotm'); }
 function doiTraSo() {
   var den = oTienSo(), tu = document.getElementById(den.id === 'sock' ? 'sotm' : 'sock');
   var c = (+den.value || 0) + (+tu.value || 0); den.value = c || ''; tu.value = '';
+  tienSo(c ? 'Đã chuyển ' + c + ' nghìn sang ô ' + (den.id === 'sock' ? 'Chuyển khoản' : 'Tiền mặt') + '.' : '');
+}
+/* Đọc to số tiền đang có, để người dùng TalkBack biết tiền nằm ở ô nào. */
+function tienSo(dau) {
+  var o = document.getElementById('sotien'); if (!o) return; SO.haiOK = '';
+  var tm = +giaTri('sotm') || 0, ck = +giaTri('sock') || 0;
+  o.textContent = (dau ? dau + ' ' : '') + (tm || ck ? 'Tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn.' : 'Chưa có tiền.');
 }
 function congTienThem(k, d) { var g = GIA_LAM_THEM[k] || 0; if (!g || !d) return; var o = oTienSo(); if (!o) return; var v = (+o.value || 0) + d * g; o.value = v > 0 ? v : ''; }
 function datDVChinh(v) { var o = document.getElementById('sodvchinh'); if (!o) return; if (v && ![].some.call(o.options, function (x) { return x.value === v; })) { var n = document.createElement('option'); n.value = v; n.textContent = v; o.appendChild(n); } o.value = v || ''; }
 function datDV(id, n) { var o = document.getElementById('sodv_' + id); if (!o) return; n = Math.max(0, Math.min(9, n | 0)); o.dataset.so = n; o.textContent = n; }
 function layDV(id) { var o = document.getElementById('sodv_' + id); return o ? (+o.dataset.so || 0) : 0; }
 function demDV(id, d) { var cu = layDV(id); datDV(id, cu + d); congTienThem(id, layDV(id) - cu);
-  if (id === 'combo' && (!cu) !== (!layDV(id))) { var gc = giaDVChinh((document.getElementById('sodvchinh') || {}).value), o = oTienSo(); if (gc && o) { var v = (+o.value || 0) + (cu ? gc : -gc); o.value = v > 0 ? v : ''; } } var t = document.getElementById('sodvt_' + id); var o = document.getElementById('sodv_' + id); if (o && t) o.textContent = layDV(id); }
+  if (id === 'combo' && (!cu) !== (!layDV(id))) { var gc = giaDVChinh((document.getElementById('sodvchinh') || {}).value), o = oTienSo(); if (gc && o) { var v = (+o.value || 0) + (cu ? gc : -gc); o.value = v > 0 ? v : ''; } }
+  tienSo(); var t = document.getElementById('sodvt_' + id); var o = document.getElementById('sodv_' + id); if (o && t) o.textContent = layDV(id); }
 function soGoi(kieu, du, xong) {
   var url = soURL();
   if (!url) return xong('Sổ khách chưa được nối. Chủ cơ sở cần dán địa chỉ sổ vào Google Sheet cài đặt, dòng SoKhach.');
@@ -1536,7 +1546,7 @@ var SO = { ds: [], sua: null, xoaCho: -1 };
 function suaDongSo(i) {
   var r = SO.ds[i]; if (!r) return; SO.sua = r;
   document.getElementById('soten').value = r.ten || ''; document.getElementById('sosdt').value = String(r.sdt || '').replace(/\D/g, '');
-  document.getElementById('sotm').value = r.tm || ''; document.getElementById('sock').value = r.ck || ''; var g0 = sbTachGhiChu(r.ghichu); document.getElementById('soghichu').value = g0.ghichu; datDVChinh(g0.dv); document.getElementById('sotra').value = (+r.ck && !(+r.tm)) ? 'ck' : 'tm';
+  document.getElementById('sotm').value = r.tm || ''; document.getElementById('sock').value = r.ck || ''; var g0 = sbTachGhiChu(r.ghichu); document.getElementById('soghichu').value = g0.ghichu; datDVChinh(g0.dv); document.getElementById('sotra').value = (+r.ck && !(+r.tm)) ? 'ck' : 'tm'; tienSo();
   SO_DV.forEach(function (d) { datDV(d[0], +r[d[0]] || 0); });
   var sel = document.getElementById('sonv'); if (sel && r.nv) { if (![].some.call(sel.options, function (o) { return o.value === r.nv; })) { var o = document.createElement('option'); o.textContent = r.nv; sel.appendChild(o); } sel.value = r.nv; }
   var b = document.getElementById('nutso'); if (b) b.textContent = 'Lưu sửa dòng của ' + r.ten;
@@ -1548,7 +1558,7 @@ function huySuaSo() {
   SO.sua = null; var b = document.getElementById('nutso'); if (b) b.textContent = 'Lưu vào sổ';
   var h = document.getElementById('nuthuysua'); if (h) h.className = 'an';
   ['soten', 'sosdt', 'sotm', 'sock', 'soghichu'].forEach(function (i) { document.getElementById(i).value = ''; });
-  SO_DV.forEach(function (d) { datDV(d[0], 0); }); datDVChinh(''); var tr0 = document.getElementById('sotra'); if (tr0) tr0.value = 'tm';
+  SO_DV.forEach(function (d) { datDV(d[0], 0); }); datDVChinh(''); var tr0 = document.getElementById('sotra'); if (tr0) tr0.value = 'tm'; tienSo();
   baoNV('Đã thôi sửa.');
 }
 function xoaDongSo(i) {
@@ -1582,6 +1592,7 @@ function luuSo() {
   var ten = giaTri('soten'); if (!ten) { baoNV('Bạn nhập tên khách.'); document.getElementById('soten').focus(); return; }
   var sdt = giaTri('sosdt').replace(/\D/g, ''), tm = +giaTri('sotm') || 0, ck = +giaTri('sock') || 0, nv = document.getElementById('sonv').value;
   if (tm < 0 || ck < 0) { baoNV('Tiền không được âm.'); return; }
+  if (tm > 0 && ck > 0 && SO.haiOK !== tm + '/' + ck) { SO.haiOK = tm + '/' + ck; baoNV('Khách đang có cả tiền mặt ' + tm + ' nghìn và chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn. Nếu đúng khách trả cả hai, bấm Lưu thêm lần nữa. Nếu không, xóa số ở một ô.'); return; }
   try { localStorage.setItem('tt_nguoilam', nv); } catch (e) {}
   var dvc = document.getElementById('sodvchinh').value, gc = giaTri('soghichu');
   var du = { ngay: soChonNgay(), ten: ten, sdt: sdt, nv: nv, tm: tm, ck: ck, ghichu: dvc ? dvc + (gc ? '. ' + gc : '') : gc }, sua = SO.sua;
@@ -1594,7 +1605,7 @@ function luuSo() {
     function xong(them) {
       nutCho('nutso', false);
       ['soten', 'sosdt', 'sotm', 'sock', 'soghichu'].forEach(function (i) { document.getElementById(i).value = ''; });
-      SO_DV.forEach(function (d) { datDV(d[0], 0); }); datDVChinh(''); var tr0 = document.getElementById('sotra'); if (tr0) tr0.value = 'tm';
+      SO_DV.forEach(function (d) { datDV(d[0], 0); }); datDVChinh(''); var tr0 = document.getElementById('sotra'); if (tr0) tr0.value = 'tm'; tienSo();
       if (sua) { SO.sua = null; var b = document.getElementById('nutso'); if (b) b.textContent = 'Lưu vào sổ'; var h = document.getElementById('nuthuysua'); if (h) h.className = 'an'; }
       baoNV((sua ? 'Đã sửa dòng của ' : 'Đã ghi ') + ten + (sua ? ' trong' : ' vào') + ' sổ ngày ' + kq.trang + '. ' + them);
       document.getElementById('soten').focus();
@@ -1735,6 +1746,7 @@ function sbDoi(e) {
   if (k === 'tra') {
     var den = t.value === 'ck' ? 'ck' : 'tm', tu = den === 'ck' ? 'tm' : 'ck', c = (+r[den] || 0) + (+r[tu] || 0);
     sbDatO(i, den, c || ''); sbDatO(i, tu, '');
+    if (c) sbBao('Dòng ' + (i + 1) + ': đã chuyển ' + c + ' nghìn sang cột ' + (den === 'ck' ? 'Chuyển khoản' : 'Tiền mặt') + '.');
   }
   if (k === 'dv' && t.value) {
     var gia = 0; sbDichVu().forEach(function (d) { if (d[0] === t.value) gia = d[1]; });
@@ -1765,6 +1777,12 @@ function sbLuu(i) {
   if (!String(r.ten).trim()) { sbDatTT(i, 'Chưa có tên khách, chưa lưu'); return; }
   for (var s2 = 0; s2 < SO_DV_THEM.length; s2++) { var v = r[SO_DV_THEM[s2][0]]; if (v !== '' && v != null && !(+v >= 0 && +v <= 9)) { sbDatTT(i, 'Chưa lưu: cột ' + SO_DV_THEM[s2][1] + ' chỉ ghi số lần, từ 0 đến 9. Tiền ghi ở cột Tiền mặt hoặc Chuyển khoản'); return; } }
   if ((r.tm !== '' && !(+r.tm >= 0)) || (r.ck !== '' && !(+r.ck >= 0))) { sbDatTT(i, 'Chưa lưu: tiền không đúng'); return; }
+  if (+r.tm > 0 && +r.ck > 0 && r._hai !== r.tm + '/' + r.ck) {
+    sbDatTT(i, 'Chưa lưu: có cả tiền mặt ' + r.tm + ' và chuyển khoản ' + r.ck);
+    var c0 = document.getElementById('sbt' + i); if (c0) c0.insertAdjacentHTML('beforeend', '<button class="nut phu" style="min-height:36px;padding:4px 6px;margin:4px 0 0;font-size:13px" type="button" onclick="sbHai(' + i + ')">Đúng, khách trả cả hai</button>');
+    sbBao('Dòng ' + (i + 1) + ' có cả tiền mặt ' + r.tm + ' nghìn và chuyển khoản ' + r.ck + ' nghìn. Nếu đúng, bấm nút Đúng, khách trả cả hai. Nếu không, xóa số ở một ô.');
+    return;
+  }
   if (SB.dang[i]) { r._lai = 1; return; }
   var ngay = SB.ngay || sbNgay(), moi = !r.dong;
   var du = { ngay: ngay, ten: String(r.ten).trim(), sdt: String(r.sdt || '').replace(/\D/g, ''), nv: r.nv || '', tm: +r.tm || 0, ck: +r.ck || 0,
@@ -1787,6 +1805,7 @@ function sbLuu(i) {
     if (r._lai) { r._lai = 0; r._ban = 1; sbLuu(i); }
   });
 }
+function sbHai(i) { var r = SB.ds[i]; if (!r) return; r._hai = r.tm + '/' + r.ck; r._ban = 1; sbLuu(i); }
 function sbXoa(i) {
   var r = SB.ds[i]; if (!r || !r.dong) return;
   if (SB.xoaCho !== i) { SB.xoaCho = i; var b = document.getElementById('sbx' + i); if (b) { b.textContent = 'Bấm lần nữa để xóa ' + (r.ten || 'dòng ' + (i + 1)); b.focus(); } return; }
