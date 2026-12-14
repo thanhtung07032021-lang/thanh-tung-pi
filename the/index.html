@@ -1356,6 +1356,8 @@ function sauVeNhanVien(che) {
 /* ===== Sổ khách hằng ngày (bản 3.6): nhân viên ghi khách, tự vào Google Sheet sổ khách và tự cộng điểm khách có thẻ ===== */
 var SO_DV = [['hap', 'H.áp'], ['dichvu', 'Dịch vụ'], ['combo', 'Combo'], ['gtm', 'Giãn tĩnh mạch'], ['dienxung', 'Điện xung'], ['giachoi', 'Giác hơi'], ['dsh', 'Điện sinh học']];
 var SO_NV = ['Hiển', 'Sinh', 'Đạt', 'Huy', 'Tùng'];
+/* Bản 3.7: cột Dịch vụ không đếm tay nữa, mà tự ghi 1 khi chọn tên dịch vụ chính. */
+var SO_DV_THEM = SO_DV.filter(function (d) { return d[0] !== 'dichvu'; });
 var _tenNV = null;
 function dsTenNV() { return _tenNV && _tenNV.length ? _tenNV : (docJSON('tt_tennv', null) || SO_NV); }
 function oChonNguoi(id, nhan) {
@@ -1487,13 +1489,20 @@ function trangSoKhach() {
   var s = '<section class="the"><h2>Ghi khách vào sổ</h2><p>Ghi xong, khách tự vào Google Sheet sổ khách. Khách có thẻ thành viên thì tự cộng 1 điểm.</p>';
   s += '<label for="songay">Ngày</label><select id="songay" onchange="taiSo()">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { var v = soNgayISO(i); return '<option value="' + v + '">' + (i === 0 ? 'Hôm nay, ' : i === 1 ? 'Hôm qua, ' : '') + v.slice(8, 10) + '/' + v.slice(5, 7) + '</option>'; }).join('') + '</select>';
   s += oNhap('soten', 'Tên khách', 'text', 'autocomplete="off"', 'Ví dụ: Chú Phong') + oNhap('sosdt', 'Số điện thoại, nếu có', 'tel', 'inputmode="tel"', 'Ví dụ: 0901234567');
-  s += '<fieldset style="border:0;padding:0;margin:14px 0 0"><legend style="font-weight:700">Dịch vụ đã làm, bấm cộng hoặc trừ</legend>' + SO_DV.map(function (d) { return '<div class="demdv"><span class="ten" id="sodvt_' + d[0] + '">' + d[1] + '</span><button type="button" aria-label="Bớt 1 ' + d[1] + '" onclick="demDV(\'' + d[0] + '\', -1)">−</button><output id="sodv_' + d[0] + '" aria-live="polite" data-so="0">0</output><button type="button" aria-label="Thêm 1 ' + d[1] + '" onclick="demDV(\'' + d[0] + '\', 1)">+</button></div>'; }).join('') + '</fieldset>';
+  s += '<label for="sodvchinh">Dịch vụ chính, giá</label><select id="sodvchinh" onchange="chonDVChinh()"><option value="">Không làm dịch vụ chính</option>' + sbDichVu().map(function (d) { return '<option value="' + esc(d[0]) + '">' + esc(d[0] + ', ' + d[1] + ' nghìn') + '</option>'; }).join('') + '</select>';
+  s += '<fieldset style="border:0;padding:0;margin:14px 0 0"><legend style="font-weight:700">Dịch vụ làm thêm, bấm cộng hoặc trừ số lần</legend>' + SO_DV_THEM.map(function (d) { return '<div class="demdv"><span class="ten" id="sodvt_' + d[0] + '">' + d[1] + '</span><button type="button" aria-label="Bớt 1 ' + d[1] + '" onclick="demDV(\'' + d[0] + '\', -1)">−</button><output id="sodv_' + d[0] + '" aria-live="polite" data-so="0">0</output><button type="button" aria-label="Thêm 1 ' + d[1] + '" onclick="demDV(\'' + d[0] + '\', 1)">+</button></div>'; }).join('') + '</fieldset>';
   s += oChonNguoi('sonv', 'Kỹ thuật viên làm');
   s += oNhap('sotm', 'Tiền mặt, tính bằng nghìn đồng', 'number', 'inputmode="numeric" min="0"', 'Ví dụ: 300') + oNhap('sock', 'Chuyển khoản, tính bằng nghìn đồng', 'number', 'inputmode="numeric" min="0"', 'Ví dụ: 300');
   s += oNhap('soghichu', 'Ghi chú', 'text', '', 'Ví dụ: 1 hộp tỏ gan') + '<div style="height:14px"></div><button class="nut chinh" id="nutso" type="button" onclick="luuSo()">Lưu vào sổ</button><button class="an" id="nuthuysua" type="button" onclick="huySuaSo()">Thôi sửa</button><div id="thongbao" role="alert" class="an" tabindex="-1"></div></section>';
   s += '<section class="the" id="dsso" aria-live="polite"><p>Đang tải sổ...</p></section>';
   return s;
 }
+function chonDVChinh() {
+  var v = document.getElementById('sodvchinh').value, gia = 0; sbDichVu().forEach(function (d) { if (d[0] === v) gia = d[1]; });
+  var tm = document.getElementById('sotm'), ck = document.getElementById('sock');
+  if (v && gia && !(+tm.value) && !(+ck.value)) tm.value = gia;
+}
+function datDVChinh(v) { var o = document.getElementById('sodvchinh'); if (!o) return; if (v && ![].some.call(o.options, function (x) { return x.value === v; })) { var n = document.createElement('option'); n.value = v; n.textContent = v; o.appendChild(n); } o.value = v || ''; }
 function datDV(id, n) { var o = document.getElementById('sodv_' + id); if (!o) return; n = Math.max(0, Math.min(9, n | 0)); o.dataset.so = n; o.textContent = n; }
 function layDV(id) { var o = document.getElementById('sodv_' + id); return o ? (+o.dataset.so || 0) : 0; }
 function demDV(id, d) { datDV(id, layDV(id) + d); var t = document.getElementById('sodvt_' + id); var o = document.getElementById('sodv_' + id); if (o && t) o.textContent = layDV(id); }
@@ -1514,7 +1523,7 @@ var SO = { ds: [], sua: null, xoaCho: -1 };
 function suaDongSo(i) {
   var r = SO.ds[i]; if (!r) return; SO.sua = r;
   document.getElementById('soten').value = r.ten || ''; document.getElementById('sosdt').value = String(r.sdt || '').replace(/\D/g, '');
-  document.getElementById('sotm').value = r.tm || ''; document.getElementById('sock').value = r.ck || ''; document.getElementById('soghichu').value = r.ghichu || '';
+  document.getElementById('sotm').value = r.tm || ''; document.getElementById('sock').value = r.ck || ''; var g0 = sbTachGhiChu(r.ghichu); document.getElementById('soghichu').value = g0.ghichu; datDVChinh(g0.dv);
   SO_DV.forEach(function (d) { datDV(d[0], +r[d[0]] || 0); });
   var sel = document.getElementById('sonv'); if (sel && r.nv) { if (![].some.call(sel.options, function (o) { return o.value === r.nv; })) { var o = document.createElement('option'); o.textContent = r.nv; sel.appendChild(o); } sel.value = r.nv; }
   var b = document.getElementById('nutso'); if (b) b.textContent = 'Lưu sửa dòng của ' + r.ten;
@@ -1526,7 +1535,7 @@ function huySuaSo() {
   SO.sua = null; var b = document.getElementById('nutso'); if (b) b.textContent = 'Lưu vào sổ';
   var h = document.getElementById('nuthuysua'); if (h) h.className = 'an';
   ['soten', 'sosdt', 'sotm', 'sock', 'soghichu'].forEach(function (i) { document.getElementById(i).value = ''; });
-  SO_DV.forEach(function (d) { datDV(d[0], 0); });
+  SO_DV.forEach(function (d) { datDV(d[0], 0); }); datDVChinh('');
   baoNV('Đã thôi sửa.');
 }
 function xoaDongSo(i) {
@@ -1544,7 +1553,7 @@ function veSo(kq) {
   var ds = kq.ds || [], tm = 0, ck = 0; ds.forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; });
   var s = '<h2>Sổ ngày ' + esc(kq.trang) + ': ' + ds.length + ' khách</h2><p>Tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn đồng.</p>';
   s += ds.length ? '<ul class="buoi">' + ds.map(function (r, i) {
-    var dv = SO_DV.filter(function (d) { return +r[d[0]]; }).map(function (d) { return d[1]; }).join(', ');
+    var dv = SO_DV_THEM.filter(function (d) { return +r[d[0]]; }).map(function (d) { return d[1] + (+r[d[0]] > 1 ? ' ' + r[d[0]] + ' lần' : ''); }).join(', ');
     return '<li><span>' + (i + 1) + '. ' + esc(r.ten + (dv ? ', ' + dv : '') + (r.nv ? ', ' + r.nv + ' làm' : '') + (r.ghichu ? ', ghi chú: ' + r.ghichu : '')) + '</span><b>' + ((+r.tm || 0) + (+r.ck || 0)) + ' nghìn</b>' +
       '<button class="nut phu" type="button" onclick="suaDongSo(' + i + ')">Sửa dòng của ' + esc(r.ten) + '</button><button class="nut do" id="xso' + i + '" type="button" onclick="xoaDongSo(' + i + ')">Xóa dòng của ' + esc(r.ten) + '</button></li>';
   }).join('') + '</ul>' : '<p>Chưa có khách nào trong ngày này.</p>';
@@ -1560,9 +1569,10 @@ function luuSo() {
   var sdt = giaTri('sosdt').replace(/\D/g, ''), tm = +giaTri('sotm') || 0, ck = +giaTri('sock') || 0, nv = document.getElementById('sonv').value;
   if (tm < 0 || ck < 0) { baoNV('Tiền không được âm.'); return; }
   try { localStorage.setItem('tt_nguoilam', nv); } catch (e) {}
-  var du = { ngay: soChonNgay(), ten: ten, sdt: sdt, nv: nv, tm: tm, ck: ck, ghichu: giaTri('soghichu') }, sua = SO.sua;
+  var dvc = document.getElementById('sodvchinh').value, gc = giaTri('soghichu');
+  var du = { ngay: soChonNgay(), ten: ten, sdt: sdt, nv: nv, tm: tm, ck: ck, ghichu: dvc ? dvc + (gc ? '. ' + gc : '') : gc }, sua = SO.sua;
   if (sua) { du.dong = sua.dong; du.diachi = sua.diachi || ''; du.namsinh = sua.namsinh || ''; du.benhly = sua.benhly || ''; }
-  SO_DV.forEach(function (d) { du[d[0]] = layDV(d[0]); });
+  SO_DV_THEM.forEach(function (d) { du[d[0]] = layDV(d[0]); }); du.dichvu = dvc ? 1 : (sua ? (+sua.dichvu || 0) : 0);
   nutCho('nutso', true);
   soGoi('POST', du, function (loi, kq) {
     if (loi) { nutCho('nutso', false); baoNV('Chưa lưu được. ' + loi); return; }
@@ -1570,7 +1580,7 @@ function luuSo() {
     function xong(them) {
       nutCho('nutso', false);
       ['soten', 'sosdt', 'sotm', 'sock', 'soghichu'].forEach(function (i) { document.getElementById(i).value = ''; });
-      SO_DV.forEach(function (d) { datDV(d[0], 0); });
+      SO_DV.forEach(function (d) { datDV(d[0], 0); }); datDVChinh('');
       if (sua) { SO.sua = null; var b = document.getElementById('nutso'); if (b) b.textContent = 'Lưu vào sổ'; var h = document.getElementById('nuthuysua'); if (h) h.className = 'an'; }
       baoNV((sua ? 'Đã sửa dòng của ' : 'Đã ghi ') + ten + (sua ? ' trong' : ' vào') + ' sổ ngày ' + kq.trang + '. ' + them);
       document.getElementById('soten').focus();
@@ -1593,7 +1603,7 @@ function congDiemTuSo(du, nv, xong) {
         var cu = daCongHomNay(ds);
         if (cu.length) return xong('Hôm nay khách đã được cộng điểm rồi (' + (cu[0].nguoi || 'không ghi tên') + ' ghi), nên sổ không cộng thêm. Nếu khách làm thêm một lượt khác, bạn cộng tay ở mục Tìm khách.');
         congDiem(k, 1);
-        var dv = SO_DV.filter(function (d) { return du[d[0]]; }).map(function (d) { return d[1]; }).join(', ') || 'Làm dịch vụ';
+        var dv = [sbTachGhiChu(du.ghichu).dv].concat(SO_DV_THEM.filter(function (d) { return du[d[0]]; }).map(function (d) { return d[1]; })).filter(function (x) { return x; }).join(', ') || 'Làm dịch vụ';
         var lsId = 'so' + Date.now() + Math.random().toString(36).slice(2, 8);
         var ls = { ngay: ngayNay(), noiDung: dv + ' (ghi từ sổ)', diem: 1, nguoi: nv || '', email: (localStorage.getItem('tt_email') || ''), thoiGian: new Date().toISOString() };
         luuKhachKemLichSu(khoa, k, r.cap, ls, lsId, function (l2) {
@@ -1608,7 +1618,7 @@ function congDiemTuSo(du, nv, xong) {
 
 /* ===== Sổ khách dạng bảng (bản 3.7): giống file Excel, cho nhân viên dùng trên máy tính ===== */
 var SB = { ds: [], ngay: '', dang: {}, xoaCho: -1, hen: null };
-var SB_COT = ['ten', 'dv'].concat(SO_DV.map(function (d) { return d[0]; })).concat(['nv', 'tm', 'ck', 'sdt', 'ghichu']);
+var SB_COT = ['ten', 'dv'].concat(SO_DV_THEM.map(function (d) { return d[0]; })).concat(['nv', 'tm', 'ck', 'sdt', 'ghichu']);
 function sbDichVu() {
   return DICH_VU.map(function (d) { return [d.ten, parseInt(String(d.gia).replace(/\D/g, ''), 10) / 1000 || 0]; })
     .concat(GIA_THEM.map(function (g) { return [g[0], parseInt(String(g[1]).replace(/\D/g, ''), 10) / 1000 || 0]; }));
@@ -1622,7 +1632,7 @@ function trangSoBang() {
   return '<section class="the"><h2>Sổ khách dạng bảng</h2><p>Mỗi khách một dòng, giống file Excel. Gõ xong một ô, bấm Tab hoặc Enter để sang ô kế. Rời khỏi dòng là dòng tự lưu vào Google Sheet. Chọn dịch vụ thì giá tự điền vào cột Tiền mặt, khách chuyển khoản thì chuyển số sang cột Chuyển khoản. Khách có thẻ thành viên thì tự cộng 1 điểm.</p>' +
     '<label for="sbngay">Ngày</label><select id="sbngay" onchange="taiSoBang()">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { var v = soNgayISO(i); return '<option value="' + v + '">' + (i === 0 ? 'Hôm nay, ' : i === 1 ? 'Hôm qua, ' : '') + v.slice(8, 10) + '/' + v.slice(5, 7) + '</option>'; }).join('') + '</select>' +
     '<div class="bangcuon"><table class="bangso"><caption style="text-align:left;padding:4px 0">Sổ khách, mỗi dòng một khách</caption><thead><tr><th scope="col">STT</th><th scope="col">Tên khách</th><th scope="col">Dịch vụ, giá</th>' +
-    SO_DV.map(function (d) { return '<th scope="col">' + d[1] + '</th>'; }).join('') +
+    SO_DV_THEM.map(function (d) { return '<th scope="col">' + d[1] + ', số lần</th>'; }).join('') +
     '<th scope="col">Kỹ thuật viên</th><th scope="col">Tiền mặt (nghìn)</th><th scope="col">Chuyển khoản (nghìn)</th><th scope="col">Số điện thoại</th><th scope="col">Ghi chú</th><th scope="col">Trạng thái</th><th scope="col">Xóa</th></tr></thead>' +
     '<tbody id="sbthan" oninput="sbNhap(event)" onchange="sbDoi(event)" onkeydown="sbPhim(event)" onfocusout="sbRoi(event)"><tr><td colspan="18">Đang tải sổ...</td></tr></tbody></table></div>' +
     '<div style="height:12px"></div><button class="nut chinh" type="button" onclick="sbThemDong(true)">Thêm khách</button><button class="nut phu" type="button" onclick="taiSoBang()">Tải lại sổ</button>' +
@@ -1699,7 +1709,7 @@ function sbDoi(e) {
     var gia = 0; sbDichVu().forEach(function (d) { if (d[0] === t.value) gia = d[1]; });
     var tr = document.getElementById('sbd' + i);
     if (!(+r.tm) && !(+r.ck) && gia) { r.tm = gia; var o = tr && tr.querySelector('[data-k="tm"]'); if (o) o.value = gia; }
-    if (!(+r.dichvu)) { r.dichvu = 1; var o2 = tr && tr.querySelector('[data-k="dichvu"]'); if (o2) o2.value = 1; }
+
   }
   sbTong();
 }
@@ -1729,7 +1739,8 @@ function sbLuu(i) {
   var ngay = SB.ngay || sbNgay(), moi = !r.dong;
   var du = { ngay: ngay, ten: String(r.ten).trim(), sdt: String(r.sdt || '').replace(/\D/g, ''), nv: r.nv || '', tm: +r.tm || 0, ck: +r.ck || 0,
     ghichu: (r.dv ? r.dv + (String(r.ghichu || '').trim() ? '. ' + String(r.ghichu).trim() : '') : String(r.ghichu || '').trim()) };
-  SO_DV.forEach(function (d) { du[d[0]] = +r[d[0]] || 0; });
+  SO_DV_THEM.forEach(function (d) { du[d[0]] = +r[d[0]] || 0; });
+  du.dichvu = r.dv ? 1 : (+r.dichvu || 0);
   if (r.dong) { du.dong = r.dong; du.diachi = r.diachi || ''; du.namsinh = r.namsinh || ''; du.benhly = r.benhly || ''; }
   r._ban = 0; SB.dang[i] = 1; sbDatTT(i, 'Đang lưu...');
   soGoi('POST', du, function (loi, kq) {
