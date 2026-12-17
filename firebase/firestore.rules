@@ -1,4 +1,4 @@
-// Luật Firestore bản 3.7 (sửa 2): phân quyền Chủ, Quản trị, Nhân viên; thêm danh sách kỹ thuật viên.
+// Luật Firestore bản 3.7 (sửa 3): phân quyền Chủ, Quản trị, Nhân viên; thêm danh sách kỹ thuật viên.
 // Dán toàn bộ tệp này vào Firebase > Firestore Database > Rules, rồi bấm Publish.
 // Khôi phục: dán lại tệp "Quy tắc Firestore đang chạy 13-12-2026" trên Drive, hoặc chọn bản cũ trong lịch sử Rules.
 rules_version = '2';
@@ -157,6 +157,18 @@ service cloud.firestore {
         || (daDangNhap() && resource.data.get('uid', '') == request.auth.uid
             && chiDoi(['trangthai', 'huyLuc']) && request.resource.data.trangthai == 'khachhuy');
       allow delete: if laQuanTri() || (daDangNhap() && resource.data.get('uid', '') == request.auth.uid);
+    }
+
+    // ----- Dấu hiệu có lịch mới (có từ bản 3.6, bị sót khi đăng bản 3.7, trả lại ngày 17/12/2026) -----
+    // Chỉ có giờ hẹn, không có tên hay số điện thoại. Máy của chủ và nhân viên đọc để báo chuông.
+    match /lichmoi/{id} {
+      allow get, list: if true;
+      allow create: if request.resource.data.keys().hasOnly(['t', 'taoLuc'])
+        && request.resource.data.t is int && request.resource.data.taoLuc is int
+        && request.resource.data.taoLuc >= request.time.toMillis() - 600000
+        && request.resource.data.taoLuc <= request.time.toMillis() + 60000
+        && exists(/databases/$(database)/documents/lichhen/$(id));
+      allow update, delete: if laNhanVien();
     }
   }
 }
