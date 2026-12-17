@@ -88,6 +88,13 @@
   .nut { display:block; width:100%; min-height:54px; padding:13px 16px; margin:0 0 10px; border:0; border-radius:14px; font:inherit; font-size:18px; font-weight:700; text-align:center; text-decoration:none; cursor:pointer; }
   .nut:last-child { margin-bottom:0; }
   .chinh { background:var(--xanh); color:#fff; }
+  .gnmic { display:flex; align-items:center; justify-content:center; gap:12px; min-height:76px; font-size:21px; }
+  .gnmic svg { width:34px; height:34px; flex:none; }
+  .gnmic.dangnghe { background:var(--do); }
+  #gncau { margin-bottom:16px; outline:none; }
+  .the .gnhoi { font-size:20px; font-weight:700; }
+  .the .gnnghe { color:var(--phu); }
+  .the h2.gnh { margin-top:18px; }
   .phu { background:var(--xanh-nhat); color:var(--xanh); }
   .do { background:var(--do); color:#fff; }
 
@@ -218,6 +225,7 @@
   <a class="tab" href="#/taikhoan" data-tab="taikhoan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5" fill="currentColor"/><path d="M3 21c1-5 5-7 9-7s8 2 9 7z" fill="currentColor"/></svg><span class="nhan">Tài khoản</span></a>
 </nav>
 <script src="qrcode.js"></script>
+<script src="giong-noi.js"></script>
 
 <script>
 var SDT = '0931414139', SDT_DOC = '0931 41 41 39', PHIEN_BAN = '3.7';
@@ -471,19 +479,19 @@ var DICH_VU = [
     gioithieu:'Xoa bóp và bấm huyệt khắp cơ thể theo y học cổ truyền: đầu, cổ vai gáy, lưng, tay và chân.',
     loiich:['Giảm mỏi mệt, căng cơ sau một ngày làm việc','Giúp khí huyết lưu thông, người nhẹ nhõm hơn','Thư giãn tinh thần, dễ ngủ hơn','Hợp với người ngồi lâu, đứng lâu, lao động nặng'],
     buoc:['Hỏi thăm sức khỏe và chỗ đau mỏi','Xoa bóp làm nóng cơ','Bấm các huyệt chính trên đầu, lưng, tay, chân','Day, ấn nhẹ để thư giãn và kết thúc'] },
-  { id:'covaigay', ten:'Hỗ trợ đau cổ vai gáy', gia:'250.000 đồng', hinh:'covaigay',
+  { id:'covaigay', ten:'Hỗ trợ điều trị đau cổ vai gáy', gia:'250.000 đồng', hinh:'covaigay',
     gioithieu:'Tập trung vào vùng cổ, vai và gáy, nơi hay căng cứng do ngồi máy tính, cúi điện thoại hoặc nằm sai tư thế.',
     loiich:['Giảm cứng cổ, mỏi vai, đau gáy','Cổ xoay trở dễ dàng hơn','Giảm cảm giác nặng đầu do căng cơ vùng gáy','Hợp với dân văn phòng, tài xế, người hay cúi'],
     buoc:['Hỏi chỗ đau và kiểm tra tầm xoay cổ','Xoa bóp mềm cơ vai gáy','Bấm các huyệt vùng cổ vai','Kéo giãn nhẹ và hướng dẫn tư thế ngồi đúng'] },
-  { id:'thatlung', ten:'Hỗ trợ đau thắt lưng', gia:'250.000 đồng', hinh:'thatlung',
+  { id:'thatlung', ten:'Hỗ trợ điều trị đau thắt lưng', gia:'250.000 đồng', hinh:'thatlung',
     gioithieu:'Xoa bóp và bấm huyệt vùng lưng dưới, giúp thư giãn khối cơ quanh cột sống thắt lưng.',
     loiich:['Giảm đau mỏi, cứng lưng','Cúi, đứng lên dễ hơn','Giảm co cứng cơ do ngồi lâu hoặc mang vác','Hợp với người lao động nặng, ngồi lâu'],
     buoc:['Hỏi chỗ đau và thói quen làm việc','Xoa bóp làm ấm vùng lưng','Bấm các huyệt dọc hai bên cột sống','Day nhẹ và dặn cách cúi nhặt đồ đúng'] },
-  { id:'thoatvi', ten:'Hỗ trợ thoát vị đĩa đệm', gia:'250.000 đồng', hinh:'thoatvi', khuyencao:'Nếu bạn bị yếu chân tay, tê vùng bẹn, khó kiểm soát tiểu tiện hoặc đại tiện, bạn nên đi khám bác sĩ trước khi làm xoa bóp.',
+  { id:'thoatvi', ten:'Hỗ trợ điều trị thoát vị đĩa đệm', gia:'250.000 đồng', hinh:'thoatvi', khuyencao:'Nếu bạn bị yếu chân tay, tê vùng bẹn, khó kiểm soát tiểu tiện hoặc đại tiện, bạn nên đi khám bác sĩ trước khi làm xoa bóp.',
     gioithieu:'Xoa bóp bấm huyệt hỗ trợ giảm đau cho người bị thoát vị đĩa đệm cột sống cổ hoặc thắt lưng.',
     loiich:['Hỗ trợ giảm đau, giảm tê do cơ co cứng','Thư giãn khối cơ quanh cột sống','Giúp vận động nhẹ nhàng, dễ chịu hơn','Nên làm đều theo liệu trình để thấy rõ hiệu quả'],
     buoc:['Hỏi kỹ bệnh sử, xem phim chụp nếu có','Xoa bóp nhẹ nhàng, không nắn mạnh','Bấm huyệt giảm đau dọc cột sống','Dặn tư thế nằm, ngồi và bài tập nhẹ tại nhà'] },
-  { id:'tinhmach', ten:'Hỗ trợ suy giãn tĩnh mạch', gia:'250.000 đồng', hinh:'tinhmach', khuyencao:KHUYEN_CAO_CHAN,
+  { id:'tinhmach', ten:'Hỗ trợ điều trị suy giãn tĩnh mạch', gia:'250.000 đồng', hinh:'tinhmach', khuyencao:KHUYEN_CAO_CHAN,
     gioithieu:'Xoa bóp nhẹ nhàng theo chiều từ bàn chân lên đùi, hỗ trợ lưu thông máu ở chân.',
     loiich:['Giảm nặng chân, mỏi chân cuối ngày','Hỗ trợ giảm phù nhẹ ở cổ chân','Giảm cảm giác chuột rút, tê chân','Hợp với người đứng lâu như bán hàng, giáo viên'],
     buoc:['Hỏi triệu chứng và xem chân','Xoa vuốt nhẹ từ dưới lên trên','Bấm huyệt vùng cẳng chân, bàn chân','Dặn kê chân cao khi nghỉ và đi lại thường xuyên'] },
@@ -492,8 +500,10 @@ var DICH_VU = [
     loiich:['Giúp cơ lưng, vai thư giãn','Giảm cảm giác mỏi mệt, nặng nề','Có thể làm kèm sau bấm huyệt','Vết tròn trên da sẽ mờ dần sau vài ngày'],
     buoc:['Lau sạch vùng da cần giác','Đặt cốc giác lên lưng hoặc vai','Giữ cốc vài phút rồi nhẹ nhàng gỡ ra','Lau da và dặn giữ ấm, không tắm ngay'] }
 ];
-var GIA_THEM = [['Châm cứu', '300.000 đồng'], ['Châm cứu kết hợp bấm huyệt', '400.000 đồng']];
-function dongGia() { return DICH_VU.map(function (d) { return '<li><span>' + d.ten + '</span><b>' + d.gia + '</b></li>'; }).concat(GIA_THEM.map(function (g) { return '<li><span>' + g[0] + '</span><b>' + g[1] + '</b></li>'; })).join(''); }
+var GIA_THEM = [['Châm cứu', '300.000 đồng', 'chamcuu'], ['Châm cứu kết hợp bấm huyệt', '400.000 đồng', 'chamcuubh'], ['Vật lý trị liệu', '300.000 đồng', 'vltl']];
+/* Tên dịch vụ trước bản 3.7. Sổ khách cũ còn ghi tên này, phải nhận ra để không mất dịch vụ khi sửa dòng cũ. */
+var TEN_DV_CU = { 'Hỗ trợ đau cổ vai gáy': 'covaigay', 'Hỗ trợ đau thắt lưng': 'thatlung', 'Hỗ trợ thoát vị đĩa đệm': 'thoatvi', 'Hỗ trợ suy giãn tĩnh mạch': 'tinhmach' };
+function dongGia() { return DICH_VU.map(function (d) { return '<li><span>' + d.ten + '</span><b>' + d.gia + '</b></li>'; }).concat(GIA_THEM.map(function (g) { return '<li><span>' + g[0] + '</span><b>' + g[1] + '</b></li>'; })).join('') + '<li><span>Dịch vụ làm tại nhà</span><b>' + giaNha() + '</b></li>'; }
 function dinhGia(v) {
   var n = String(v).replace(/[^\d]/g, '');
   if (!n) return String(v).trim();
@@ -502,7 +512,8 @@ function dinhGia(v) {
 }
 var GIA_LAM_THEM = {};
 /* Dịch vụ chính chỉ dùng trong Sổ khách, không hiện ở bảng giá cho khách (mã rieng_... trong bảng giá). */
-var GIA_RIENG = [['dsh', 'Điện sinh học, làm riêng', 300]];
+var GIA_RIENG = [['dsh', 'Điện sinh học, làm riêng', 150], ['nha', 'Dịch vụ làm tại nhà', 450]];
+function giaNha() { return dinhGia(GIA_RIENG[1][2]); }
 function apBangGia(hang) {
   var doi = false;
   if (!hang || !hang.length) return false;
@@ -513,7 +524,7 @@ function apBangGia(hang) {
     if (!id || !/\d/.test(gia)) return;
     var g = dinhGia(gia), d = timDV(id);
     if (d) { if (d.gia !== g) { d.gia = g; doi = true; } return; }
-    var i = id === 'chamcuu' ? 0 : (id === 'chamcuubh' ? 1 : -1);
+    var i = -1; GIA_THEM.forEach(function (x, j) { if (x[2] === id) i = j; });
     if (i >= 0 && GIA_THEM[i][1] !== g) { GIA_THEM[i][1] = g; doi = true; }
   });
   return doi;
@@ -547,7 +558,8 @@ function trangChu() {
   var s = '<header class="dau">' + nutChuong() + '<p class="chao">' + (tv ? 'Xin chào <b>' + esc(tv.ten) + '</b>, chào mừng đến với' : 'Chào mừng bạn đến với') + '</p><div class="logo-dau"><img src="anh/logo.png" alt="Logo Thanh Tùng"><h1>Xoa bóp Bấm huyệt Thanh Tùng</h1></div>' + trangThai() + '</header><main>';
   s += khoiTinNhanh();
   var gan = lichGan();
-  if (gan) s += '<section class="khoi" aria-label="Nhắc lịch hẹn"><a class="nhac" href="#/thongbao"><b>Nhắc lịch hẹn</b>Bạn có lịch ' + esc(gan.dv) + ' lúc ' + esc(gan.gio) + ', ' + tenNgay(gan) + '. Địa chỉ: 128/31 Lê Đức Thọ, Phường An Nhơn.</a></section>';
+  if (gan) s += '<section class="khoi" aria-label="Nhắc lịch hẹn"><a class="nhac" href="#/thongbao"><b>Nhắc lịch hẹn</b>Bạn có lịch ' + esc(gan.dv) + ' lúc ' + esc(gan.gio) + ', ' + tenNgay(gan) + (lichTaiNha(gan) ? '. Kỹ thuật viên đến nhà bạn.' : '. Địa chỉ: 128/31 Lê Đức Thọ, Phường An Nhơn.') + '</a></section>';
+  if (window.GN) s += '<section class="khoi" aria-label="Đặt lịch bằng giọng nói"><a class="nut chinh gnmic" href="#/noidatlich"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Nói để đặt lịch</a></section>';
   s += '<section class="khoi" aria-labelledby="h-tienich"><h2 id="h-tienich" class="an">Tiện ích nhanh</h2><div class="tienich">' +
     oTienIch('tel:' + SDT, 'Gọi ngay', '<path d="M7 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L18 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 5 5a2 2 0 0 1 2-2z" transform="translate(-2 0)" fill="#2E7D5B"/>') +
     oTienIch('https://zalo.me/' + SDT, 'Nhắn Zalo', '<path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="#1E6FD9"/><text x="12" y="14.5" font-size="7" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">Zalo</text>') +
@@ -585,10 +597,11 @@ function trangDichVu(d) {
 }
 
 function trangDatLich(chon) {
-  var s = thanhTren('Đặt lịch hẹn') + '<section class="the">';
+  var s = thanhTren('Đặt lịch hẹn') + '<section class="the">' + (window.GN ? '<a class="nut phu" href="#/noidatlich">Nói để đặt lịch, trợ lý hỏi từng câu</a>' : '');
   s += '<label for="ten">Họ tên của bạn</label><input id="ten" autocomplete="name" placeholder="Ví dụ: Nguyễn Văn An">';
   s += '<label for="sdt">Số điện thoại</label><input id="sdt" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ví dụ: 0909 123 456">';
   s += '<label for="dichvu">Dịch vụ</label><select id="dichvu">' + DICH_VU.map(function (d) { return '<option' + (d.id === chon ? ' selected' : '') + '>' + d.ten + '</option>'; }).join('') + GIA_THEM.map(function (g) { return '<option>' + g[0] + '</option>'; }).join('') + '</select>';
+  s += '<label for="noilam">Nơi làm</label><select id="noilam" onchange="doiNoiLam()"><option value="coso">Tại cơ sở</option><option value="nha">Tại nhà của bạn, ' + giaNha() + '</option></select><div id="khungdc" class="an"><label for="diachikh">Địa chỉ nhà của bạn</label><input id="diachikh" maxlength="110" autocomplete="street-address" placeholder="Số nhà, đường, phường"></div>';
   s += '<label for="ngay">Ngày đến</label><select id="ngay"></select><label for="gio">Giờ đến</label><select id="gio"></select>';
   s += '<label for="songuoi">Số người</label><select id="songuoi">' + [1,2,3,4,5,6,7,8,9,10].map(function (n) { return '<option>' + n + '</option>'; }).join('') + '<option>Trên 10 người</option></select>';
   s += '<label for="ghichu">Ghi chú cho cơ sở (không bắt buộc)</label><input id="ghichu" maxlength="200" placeholder="Ví dụ: đau vai phải, cần kỹ thuật viên nữ"><div style="height:14px"></div><button class="nut chinh" type="button" id="nutguithang" onclick="guiThang()">Gửi lịch hẹn thẳng đến cơ sở</button><div id="thongbao" role="alert" class="an"></div><p id="cachkhac" style="margin:16px 0 6px">Hoặc gửi bằng cách khác:</p><button class="nut phu" type="button" onclick="guiSMS()">Gửi lịch hẹn bằng tin nhắn SMS</button><button class="nut phu" type="button" onclick="guiMessenger()">Gửi lịch hẹn qua Messenger</button><button class="nut phu" type="button" onclick="guiZalo()">Gửi lịch hẹn qua Zalo</button><div id="themlich"></div></section>';
@@ -605,6 +618,7 @@ function trangKhuyenMai() {
 
 function trangHuongDan() {
   var muc = [
+    ['Nói để đặt lịch', ['Ở Trang chủ, bấm Nói để đặt lịch. Trợ lý tự động hỏi từng câu.', 'Mỗi câu bạn bấm nút Bấm để nói, chờ tiếng báo rồi trả lời. Có thể nói cả câu: bấm huyệt toàn thân, ba giờ chiều mai.', 'Trợ lý đọc lại toàn bộ. Bạn nói Xác nhận, Sửa lại hoặc Hủy.', 'Chỉ khi bạn xác nhận, yêu cầu mới gửi đi và chờ cơ sở xác nhận.', 'Nghe nhầm thì bạn chọn nút có sẵn, gõ chữ, hoặc chuyển sang nhập tay.']],
     ['Đặt lịch hẹn', ['Bấm Đặt lịch ở thanh dưới cùng, hoặc mở một dịch vụ rồi bấm nút đặt lịch ở cuối trang.', 'Chọn dịch vụ, ngày, giờ và số người, từ 1 đến 10 người hoặc trên 10 người. Nhập họ tên và số điện thoại.', 'Bấm Gửi lịch hẹn thẳng đến cơ sở: lịch đến ngay cơ sở, cơ sở sẽ gọi hoặc nhắn để xác nhận.', 'Bấm Gửi qua SMS: máy mở sẵn tin nhắn, bạn chỉ cần bấm Gửi.', 'Bấm Gửi qua Messenger: nội dung lịch hẹn điền sẵn vào ô tin nhắn, bạn chỉ cần bấm Gửi.', 'Bấm Gửi qua Zalo: app chép sẵn nội dung lịch hẹn rồi mở thẳng khung chat với cơ sở. Bạn chạm vào ô nhập tin, chọn nội dung vừa chép ở hàng gợi ý trên bàn phím, hoặc giữ vào ô rồi chọn Dán, sau đó bấm Gửi.', 'Cơ sở sẽ nhắn hoặc gọi lại để xác nhận lịch.']],
     ['Xem dịch vụ và bảng giá', ['Ở Trang chủ, mục Dịch vụ có 6 ô. Chạm vào một ô để xem giá, lợi ích và các bước làm.', 'Bảng giá đầy đủ có ở trang Liên hệ và trang Thanh toán.']],
     ['Trả tiền bằng mã QR', ['Bấm Thanh toán ở thanh dưới cùng để mở mã VietQR của cơ sở.', 'Chụp màn hình, mở ứng dụng ngân hàng, chọn Quét QR rồi chọn ảnh vừa chụp.', 'Nhập số tiền, chuyển xong thì gửi ảnh biên lai qua Zalo cho cơ sở.']],
@@ -1667,6 +1681,7 @@ function sbDichVu() {
 function sbTachGhiChu(g) {
   g = String(g || ''); var ds = sbDichVu();
   for (var i = 0; i < ds.length; i++) { var t = ds[i][0] + '. '; if (g.indexOf(t) === 0) return { dv: ds[i][0], ghichu: g.slice(t.length) }; if (g === ds[i][0]) return { dv: ds[i][0], ghichu: '' }; }
+  for (var c in TEN_DV_CU) { var m = timDV(TEN_DV_CU[c]).ten; if (g.indexOf(c + '. ') === 0) return { dv: m, ghichu: g.slice(c.length + 2) }; if (g === c) return { dv: m, ghichu: '' }; }
   return { dv: '', ghichu: g };
 }
 function trangSoBang() {
@@ -1855,14 +1870,21 @@ function taoGio() {
   }
   if (!sel.options.length) { var o2 = document.createElement('option'); o2.value = ''; o2.textContent = 'Hôm nay đã hết giờ, vui lòng chọn ngày khác'; sel.appendChild(o2); }
 }
+function doiNoiLam() { var n = document.getElementById('noilam').value === 'nha', k = document.getElementById('khungdc'); k.className = n ? '' : 'an'; k.style.display = n ? '' : 'none'; }
+function diaChiKhach() { var n = document.getElementById('noilam'); return n && n.value === 'nha' ? document.getElementById('diachikh').value.trim() : ''; }
+/* Máy chủ nhận ghi chú tối đa 200 chữ: địa chỉ nhà đứng trước để không bị cắt. */
+function ghiChuNha(dc, gc) { return ((dc ? 'Làm tại nhà: ' + dc.slice(0, 110) + (gc ? '. ' : '') : '') + (gc || '')).slice(0, 200); }
+function soDienThoaiDung(s) { return window.HIEU ? HIEU.sdtHopLe(s) : s.replace(/\D/g, '').length >= 9; }
 function baoTin(t) { var b = document.getElementById('thongbao'); b.className = ''; b.textContent = t; }
 function noiDung() {
   var ten = document.getElementById('ten').value.trim(), sdt = document.getElementById('sdt').value.trim(), gio = document.getElementById('gio').value;
   if (!ten || !sdt) { baoTin('Bạn vui lòng nhập họ tên và số điện thoại.'); document.getElementById(!ten ? 'ten' : 'sdt').focus(); return null; }
+  if (!soDienThoaiDung(sdt)) { baoTin('Số điện thoại chưa đúng. Số di động có 10 số, bắt đầu bằng số 0.'); document.getElementById('sdt').focus(); return null; }
+  if (document.getElementById('noilam').value === 'nha' && diaChiKhach().length < 6) { baoTin('Bạn vui lòng nhập địa chỉ nhà.'); document.getElementById('diachikh').focus(); return null; }
   if (!gio) { baoTin('Bạn vui lòng chọn ngày khác.'); document.getElementById('ngay').focus(); return null; }
   try { localStorage.setItem('tt_ten', ten); localStorage.setItem('tt_sdt', sdt); } catch (e) {}
   var ns = document.getElementById('ngay');
-  return 'Chào cơ sở Thanh Tùng, tôi muốn đặt lịch.\nHọ tên: ' + ten + '\nSố điện thoại: ' + sdt + '\nDịch vụ: ' + document.getElementById('dichvu').value +
+  return 'Chào cơ sở Thanh Tùng, tôi muốn đặt lịch.\nHọ tên: ' + ten + '\nSố điện thoại: ' + sdt + '\nDịch vụ: ' + document.getElementById('dichvu').value + (diaChiKhach() ? ' (tại nhà)\nĐịa chỉ: ' + diaChiKhach() : '') +
     '\nNgày: ' + ns.options[ns.selectedIndex].textContent + '\nGiờ: ' + gio + '\nSố người: ' + document.getElementById('songuoi').value + (layGhiChu() ? '\nGhi chú: ' + layGhiChu() : '');
 }
 function guiSMS() { var nd = noiDung(); if (!nd) return; luuLichMoi(); baoTin('Đang mở tin nhắn. Bạn bấm Gửi để hoàn tất.'); location.href = 'sms:' + SDT + '?body=' + encodeURIComponent(nd); }
@@ -1895,38 +1917,51 @@ function taiCauHinh(xong) {
 function hai(n) { return (n < 10 ? '0' : '') + n; }
 function guiThang() {
   var nd = noiDung(); if (!nd) return;
-  var url = diaChiNhanLich();
   var ns = document.getElementById('ngay'), gs = document.getElementById('gio'), o = gs.options[gs.selectedIndex], now = new Date();
   var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (+ns.value));
-  var du = { ten: document.getElementById('ten').value.trim(), sdt: document.getElementById('sdt').value.trim(), dv: document.getElementById('dichvu').value,
+  var du = { ten: document.getElementById('ten').value.trim(), sdt: document.getElementById('sdt').value.trim(), dv: document.getElementById('dichvu').value + (diaChiKhach() ? ' (tại nhà)' : ''),
     ngay: d.getFullYear() + '-' + hai(d.getMonth() + 1) + '-' + hai(d.getDate()), gio: hai(+o.getAttribute('data-h')) + ':' + hai(+o.getAttribute('data-m')),
-    so: document.getElementById('songuoi').value, ghichu: layGhiChu() };
+    so: document.getElementById('songuoi').value, ghichu: ghiChuNha(diaChiKhach(), layGhiChu()) };
   du.t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), +o.getAttribute('data-h'), +o.getAttribute('data-m')).getTime();
-  if (dsLich().some(function (x) { return x.t === du.t && x.tt !== 'huy' && x.tt !== 'khachhuy'; })) { baoTin('Bạn đã có lịch đúng giờ này. Muốn thêm người, bạn chọn Số người. Muốn đổi giờ, bạn gọi ' + SDT_DOC + '.'); return; }
+  if (trungLich(du.t)) { baoTin('Bạn đã có lịch đúng giờ này. Muốn thêm người, bạn chọn Số người. Muốn đổi giờ, bạn gọi ' + SDT_DOC + '.'); return; }
   nutCho('nutguithang', true); baoTin('Đang gửi lịch hẹn...');
+  guiLich(du, function (kq) {
+    nutCho('nutguithang', false); if (!document.getElementById('thongbao')) return;
+    if (kq.ok) baoTin(kq.ma ? 'Đã gửi lịch hẹn đến cơ sở. Khi cơ sở xác nhận, app sẽ báo cho bạn. Bạn xem trạng thái trong mục Thông báo. Cần gấp, bạn gọi ' + SDT_DOC + '.'
+      : 'Đã gửi lịch hẹn đến cơ sở. Cơ sở sẽ gọi hoặc nhắn Zalo cho bạn để xác nhận. Cần gấp, bạn gọi ' + SDT_DOC + '.');
+    else baoTin((kq.loi || 'Chưa gửi được.') + ' Bạn thử gửi lại, gửi bằng tin nhắn SMS bên dưới, hoặc gọi ' + SDT_DOC + '.');
+  });
+}
+function trungLich(t) { return dsLich().some(function (x) { return x.t === t && x.tt !== 'huy' && x.tt !== 'khachhuy'; }); }
+/* Đường gửi lịch chung cho biểu mẫu và trợ lý giọng nói. xong({ ok, ma, loi }). */
+function guiLich(du, xong) {
+  var url = diaChiNhanLich();
   taoLichFS(du, function (ma) {
     if (ma) du.ma = ma;
-    function xong(okSheet) {
-      nutCho('nutguithang', false);
-      if (ma || okSheet) {
-        luuLichMoi(ma, du);
-        baoTin(ma ? 'Đã gửi lịch hẹn đến cơ sở. Khi cơ sở xác nhận, app sẽ báo cho bạn. Bạn xem trạng thái trong mục Thông báo. Cần gấp, bạn gọi ' + SDT_DOC + '.'
-          : 'Đã gửi lịch hẹn đến cơ sở. Cơ sở sẽ gọi hoặc nhắn Zalo cho bạn để xác nhận. Cần gấp, bạn gọi ' + SDT_DOC + '.');
-        if (coApp('xinQuyen')) try { ThanhTungApp.xinQuyen(); } catch (e) {}
-      }
+    function tot() {
+      boMaGui(); luuLichMoi(ma, du);
+      if (coApp('xinQuyen')) try { ThanhTungApp.xinQuyen(); } catch (e) {}
+      xong({ ok: true, ma: ma || '' });
     }
-    if (!url) { if (ma) xong(false); else { nutCho('nutguithang', false); baoTin('Chưa gửi được. Bạn thử gửi bằng tin nhắn SMS bên dưới, hoặc gọi ' + SDT_DOC + '.'); } return; }
+    if (!url) { if (ma) tot(); else xong({ ok: false, loi: '' }); return; }
     var x = new XMLHttpRequest(); x.open('POST', url); x.timeout = 25000;
     x.onload = function () {
       var kq = null; try { kq = JSON.parse(x.responseText); } catch (e) {}
-      if (kq && kq.ok) xong(true);
-      else if (ma) xong(false);
-      else { nutCho('nutguithang', false); baoTin((kq && kq.loi ? kq.loi : 'Chưa gửi được.') + ' Bạn thử gửi bằng tin nhắn SMS bên dưới.'); }
+      if ((kq && kq.ok) || ma) tot(); else xong({ ok: false, loi: kq && kq.loi ? kq.loi : '' });
     };
-    x.onerror = x.ontimeout = function () { if (ma) xong(false); else { nutCho('nutguithang', false); baoTin('Không kết nối được. Bạn kiểm tra mạng, hoặc gửi bằng tin nhắn SMS bên dưới.'); } };
+    x.onerror = x.ontimeout = function () { if (ma) tot(); else xong({ ok: false, loi: 'Không kết nối được, bạn kiểm tra mạng.' }); };
     x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8'); x.send(JSON.stringify(du));
   });
 }
+/* Mã cho mỗi lần gửi: gửi lại đúng lịch đó thì dùng lại mã cũ, máy chủ không tạo lịch thứ hai. */
+function layMaGui(du) {
+  var k = sha256(JSON.stringify([du.ten, du.sdt, du.dv, du.ngay, du.gio, du.so, du.ghichu])), c = docJSON('tt_magui', null);
+  if (c && c.k === k && Date.now() - c.luc < 86400000) return c.id;
+  var bang = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', id = '', so = new Uint8Array(20); crypto.getRandomValues(so);
+  for (var i = 0; i < 20; i++) id += bang.charAt(so[i] % 62);
+  ghiJSON('tt_magui', { k: k, id: id, luc: Date.now() }); return id;
+}
+function boMaGui() { try { localStorage.removeItem('tt_magui'); } catch (e) {} }
 function baoLichMoi(ma, t, lan) {
   lan = lan || 0;
   function lai() { if (lan < 2) setTimeout(function () { baoLichMoi(ma, t, lan + 1); }, 4000 * (lan + 1)); }
@@ -1937,13 +1972,21 @@ function baoLichMoi(ma, t, lan) {
 }
 function taoLichFS(du, xong) {
   var f = { ten: du.ten.slice(0, 70), sdt: du.sdt.slice(0, 18), dv: du.dv, ngay: du.ngay, gio: du.gio, so: String(du.so), ghichu: (du.ghichu || '').slice(0, 400), t: du.t, trangthai: 'cho', taoLuc: Date.now(), khoa: khoaSDT(du.sdt) };
+  var id = layMaGui(du);
+  function duoc() { baoLichMoi(id, f.t); xong(id); }
+  /* Mất trả lời giữa chừng thì hỏi lại máy chủ xem lịch đã có chưa. */
+  function hoiLai() {
+    var y = new XMLHttpRequest(); y.open('GET', FS + '/lichhen/' + id); y.timeout = 10000;
+    y.onload = function () { if (y.status === 200) duoc(); else xong(null); };
+    y.onerror = y.ontimeout = function () { xong(null); }; y.send();
+  }
   function gui(tok) {
     if (tok && _uid) f.uid = _uid;
     var tr = {}; for (var k in f) tr[k] = veFS(f[k]);
-    var x = new XMLHttpRequest(); x.open('POST', FS + '/lichhen'); x.timeout = 15000;
+    var x = new XMLHttpRequest(); x.open('POST', FS + '/lichhen?documentId=' + id); x.timeout = 15000;
     x.setRequestHeader('Content-Type', 'application/json'); if (tok) x.setRequestHeader('Authorization', 'Bearer ' + tok);
-    x.onload = function () { var kq = null; try { kq = JSON.parse(x.responseText); } catch (e) {} var ma = x.status === 200 && kq && kq.name ? kq.name.split('/').pop() : null; if (ma) baoLichMoi(ma, f.t); xong(ma); };
-    x.onerror = x.ontimeout = function () { xong(null); };
+    x.onload = function () { if (x.status === 200) duoc(); else hoiLai(); };
+    x.onerror = x.ontimeout = hoiLai;
     x.send(JSON.stringify({ fields: tr }));
   }
   if (docTV()) layToken(gui); else gui(null);
@@ -1972,6 +2015,8 @@ function dsLich() {
   var bayGio = Date.now() - 2 * 3600000;
   return docJSON('tt_lich', []).filter(function (l) { return l.t > bayGio; }).sort(function (a, b) { return a.t - b.t; });
 }
+function lichTaiNha(l) { return /\(tại nhà\)/.test(l.dv || ''); }
+function noiHen(l) { return lichTaiNha(l) ? 'tại nhà của bạn' : 'tại 128/31 Lê Đức Thọ, Phường An Nhơn'; }
 function lichGan() { var ds = dsLich(), han = homNay().getTime() + 2 * 86400000; return ds.length && ds[0].t < han ? ds[0] : null; }
 function tenNgay(l) {
   var d = new Date(l.t), h = homNay(), c = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - h) / 86400000);
@@ -1995,7 +2040,7 @@ function luuLichMoi(ma, du) {
 function linkLich(l) {
   function f(t) { var d = new Date(t); function z(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + 'T' + z(d.getHours()) + z(d.getMinutes()) + '00'; }
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Hẹn ' + l.dv + ' - Thanh Tùng') +
-    '&dates=' + f(l.t) + '/' + f(l.t + 3600000) + '&ctz=Asia/Ho_Chi_Minh&location=' + encodeURIComponent(DIA_CHI) +
+    '&dates=' + f(l.t) + '/' + f(l.t + 3600000) + '&ctz=Asia/Ho_Chi_Minh&location=' + encodeURIComponent(lichTaiNha(l) ? 'Tại nhà của bạn' : DIA_CHI) +
     '&details=' + encodeURIComponent('Cơ sở Xoa bóp Bấm huyệt Thanh Tùng. Số người: ' + l.nguoi + '. Cần đổi lịch gọi ' + SDT_DOC + '.');
 }
 function xoaLich(t, id) { if (coApp('huyLich')) try { ThanhTungApp.huyLich(t + 'a'); ThanhTungApp.huyLich(t + 'b'); } catch (e) {} if (id) { var dx = docJSON('tt_daxoa', []); if (dx.indexOf(id) < 0) dx.push(id); ghiJSON('tt_daxoa', dx.slice(-100)); } ghiJSON('tt_lich', dsLich().filter(function (x) { return id ? x.id !== id : !(x.t === t && !x.id); })); guiTheoDoi(); veTrang(); }
@@ -2005,8 +2050,8 @@ function henNhacLich(l) {
   if (!coApp('henLich')) return;
   try {
     var dl = new Date(l.t), toi = new Date(dl.getFullYear(), dl.getMonth(), dl.getDate() - 1, 19, 0).getTime(), truoc = l.t - 2 * 3600000, bay = Date.now() + 60000;
-    if (toi > bay) ThanhTungApp.henLich(l.t + 'a', String(toi), 'Nhắc lịch hẹn ngày mai', 'Bạn có lịch ' + l.dv.toLowerCase() + ' lúc ' + l.gio + ', ' + tenNgay({ t: l.t }) + ' tại 128/31 Lê Đức Thọ, Phường An Nhơn. Cần đổi giờ, bạn gọi ' + SDT_DOC + '.');
-    if (truoc > bay) ThanhTungApp.henLich(l.t + 'b', String(truoc), 'Còn 2 giờ nữa đến lịch hẹn', 'Lịch ' + l.dv.toLowerCase() + ' lúc ' + l.gio + ' tại 128/31 Lê Đức Thọ, Phường An Nhơn. Cần đổi giờ, bạn gọi ' + SDT_DOC + '.');
+    if (toi > bay) ThanhTungApp.henLich(l.t + 'a', String(toi), 'Nhắc lịch hẹn ngày mai', 'Bạn có lịch ' + l.dv.toLowerCase() + ' lúc ' + l.gio + ', ' + tenNgay({ t: l.t }) + ' ' + noiHen(l) + '. Cần đổi giờ, bạn gọi ' + SDT_DOC + '.');
+    if (truoc > bay) ThanhTungApp.henLich(l.t + 'b', String(truoc), 'Còn 2 giờ nữa đến lịch hẹn', 'Lịch ' + l.dv.toLowerCase() + ' lúc ' + l.gio + ' ' + noiHen(l) + '. Cần đổi giờ, bạn gọi ' + SDT_DOC + '.');
   } catch (e) {}
 }
 function guiTheoDoi() {
@@ -2144,6 +2189,7 @@ function veTrang() {
   document.body.classList.toggle('rong', duong[0] === 'nhanvien' && duong[1] === 'bang');
   if (duong[0] === 'dv' && timDV(duong[1])) { var d = timDV(duong[1]); html = trangDichVu(d); tab = ''; tieuDe = d.ten; }
   else if (duong[0] === 'datlich') { html = trangDatLich(duong[1]); tab = 'datlich'; tieuDe = 'Đặt lịch hẹn'; }
+  else if (duong[0] === 'noidatlich' && window.GN) { html = GN.trang(); tab = 'datlich'; tieuDe = 'Nói để đặt lịch'; }
   else if (duong[0] === 'khuyenmai') { html = trangKhuyenMai(); tab = ''; tieuDe = 'Khuyến mãi'; }
   else if (duong[0] === 'thanhtoan') { html = trangThanhToan(); tab = 'thanhtoan'; tieuDe = 'Thanh toán'; }
   else if (duong[0] === 'taikhoan') { html = trangTaiKhoan(duong[1]); tab = 'taikhoan'; tieuDe = 'Tài khoản'; }
@@ -2157,7 +2203,7 @@ function veTrang() {
   document.getElementById('noidung').innerHTML = html;
   document.title = tieuDe;
   [].forEach.call(document.querySelectorAll('.tab'), function (t) { if (t.getAttribute('data-tab') === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
-  if (tab === 'datlich') ganDatLich();
+  if (document.getElementById('nutguithang')) { ganDatLich(); doiNoiLam(); if (window.GN) GN.dienForm(); }
   if (document.getElementById('phieu')) taiPhieu();
   if (document.getElementById('diem')) taiDiem();
   if (duong[0] === 'nhanvien') sauVeNhanVien(duong[1]);

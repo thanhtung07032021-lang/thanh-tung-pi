@@ -1,0 +1,34 @@
+// Chạy: node kiem-thu/thu-cau-noi.js . Ngày giả định: thứ Năm 17/12/2026, 13 giờ.
+var H = require('../the/giong-noi.js'), now = new Date(2026, 11, 17, 13, 0), CAI = { gio_mo: 8, gio_dong: 19, gio_dong_cn: 17 }, n = 0, hong = 0;
+function la(ten, a, b) { n++; a = JSON.stringify(a); b = JSON.stringify(b); if (a !== b) { hong++; console.log('HONG ' + ten + '\n   ra: ' + a + '\n   cần: ' + b); } }
+function ngay(t, x, loi) { var r = H.timNgay(t, now); la('ngày: ' + t, [r.ngay, r.loi], [x ? '2026-12-' + x : '', loi || '']); }
+function gio(t, x, hoi) { var g = H.timGio(t, hoi), c = g.h === undefined ? null : H.chotGio(g, '', '2026-12-18', CAI); la('giờ: ' + t, c ? c.h + ':' + c.m : (g.loi || null), x); }
+ngay('chiều mai', '18'); ngay('ngày mai lúc 3 giờ', '18'); ngay('mai nha em', '18'); ngay('Mai', '18'); ngay('hôm nay', '17'); ngay('chiều nay', '17'); ngay('bữa nay', '17');
+ngay('ngày mốt', '19'); ngay('ngày kia', '19'); ngay('thứ bảy', '19'); ngay('thứ bảy này', '19'); ngay('chủ nhật', '20'); ngay('thứ hai tuần sau', '21'); ngay('thứ hai', '21'); ngay('thứ tư', '23');
+ngay('thứ năm', '', 'cungthu'); ngay('thứ năm tuần sau', '24'); ngay('thứ tư tuần này', '', 'qua'); ngay('ngày 20 tháng 12', '20'); ngay('hai mươi lăm tháng mười hai', '25'); ngay('20/12', '20'); ngay('20/12/2026', '20');
+ngay('ngày hai mươi mốt', '21'); ngay('ngày 30', '30'); ngay('ngày 31 tháng 12', '', 'xa'); ngay('ngày 30 tháng 2', '', 'sai'); ngay('thứ sáu ngày 20 tháng 12', '', 'xungdot'); ngay('chủ nhật ngày 20 tháng 12', '20');
+ngay('ba ngày nữa', '20'); ngay('mùng năm', '', 'amlich'); ngay('cuối tuần', '', 'cuoituan'); ngay('hôm nay hay ngày mai', '', 'xungdot'); ngay('chị Mai đặt lịch', ''); ngay('ba giờ chiều', ''); ngay('ngày 10 tháng 12', '', 'xa'); ngay('năm nay tôi đau lưng', ''); ngay('tôi bị đau lưng 3 ngày nay', ''); ngay('đau mấy bữa nay', ''); ngay('không phải ngày mai, ngày mốt', '', 'xungdot');
+gio('ba giờ chiều', '15:0'); gio('15 giờ', '15:0'); gio('mười lăm giờ ba mươi', '15:30'); gio('3 giờ rưỡi', '15:30'); gio('3 rưỡi chiều', '15:30'); gio('15:30', '15:30'); gio('15h30', '15:30'); gio('15h', '15:0'); gio('9h', '9:0');
+gio('chín giờ sáng', '9:0'); gio('9 giờ', '9:0'); gio('1 giờ', '13:0'); gio('một giờ trưa', '13:0'); gio('mười hai giờ trưa', '12:0'); gio('mười một giờ trưa', '11:0'); gio('4 giờ kém 15 chiều', '15:45'); gio('chiều mai lúc 3 giờ', '15:0'); gio('sáng mai tám giờ rưỡi', '8:30');
+gio('3 giờ 15 phút chiều', '15:15'); gio('3 giờ 2 người', '15:0'); gio('3 giờ 20/12', '15:0'); gio('3 giờ 20 tháng 12', '15:0'); gio('2 giờ nữa', 'nua'); gio('hai tiếng nữa', 'nua'); gio('2 giờ hoặc 3 giờ', 'nhieu'); gio('từ 2 đến 3 giờ', 'nhieu'); gio('3 giờ sáng', '3:0'); gio('7 giờ tối', '19:0');
+gio('15', null); gio('ba chiều', '15:0', 1); gio('15', '15:0', 1); gio('mười giờ ba mươi', '10:30'); gio('thứ hai hai giờ chiều', '14:0'); gio('năm giờ chiều', '17:0'); gio('tám giờ tối', '20:0');
+la('kiểm đóng cửa CN', H.kiemGio('2026-12-20', 17, 0, now, CAI), 'dongcua'); la('kiểm CN 16:30', H.kiemGio('2026-12-20', 16, 30, now, CAI), ''); la('kiểm qua giờ', H.kiemGio('2026-12-17', 13, 30, now, CAI), 'quagio'); la('kiểm lẻ nấc', H.kiemGio('2026-12-18', 15, 15, now, CAI), 'lenac'); la('kiểm 18:30', H.kiemGio('2026-12-18', 18, 30, now, CAI), '');
+function sdt(t, x) { var r = H.timSDT(t); la('sđt: ' + t, r.sdt || (r.loi ? 'SAI ' + r.loi : ''), x); }
+sdt('0931 41 41 39', '0931414139'); sdt('số của tôi là 0931.414.139', '0931414139'); sdt('không chín ba một bốn một bốn một ba chín', '0931414139'); sdt('không chín ba mốt bốn mươi mốt bốn mươi mốt ba mươi chín', '0931414139'); sdt('+84 931 414 139', '0931414139'); sdt('84931414139', '0931414139');
+sdt('093141413', 'SAI 093141413'); sdt('09314141399', 'SAI 09314141399'); sdt('0131414139', 'SAI 0131414139'); sdt('ba giờ chiều', ''); sdt('không phải', ''); sdt('không chín không năm không sáu không bảy không tám', '0905060708'); sdt('028 3812 3456', '02838123456');
+la('đọc sđt', H.docSDT('0931414139'), '0 9 3 1, 4 1 4, 1 3 9');
+function dv(t, x) { var r = H.timDV(t); la('dv: ' + t, r.chung ? 'CHUNG' : r.ds.join('+'), x); }
+dv('bấm huyệt', 'CHUNG'); dv('bấm huyệt toàn thân', 'toanthan'); dv('hỗ trợ đau cổ vai gáy', 'covaigay'); dv('tôi đau lưng', 'thatlung'); dv('thoát vị đĩa đệm', 'thoatvi'); dv('suy giãn tĩnh mạch', 'tinhmach'); dv('giác hơi', 'giachoi'); dv('châm cứu', 'chamcuu'); dv('chăm cứu', 'chamcuu'); dv('châm cứu kết hợp bấm huyệt', 'chamcuubh'); dv('vật lí trị liệu', 'vltl'); dv('bấm huyệt toàn thân và giác hơi', 'toanthan+giachoi'); dv('cắt tóc', ''); dv('massage', 'CHUNG');
+function so(t, x, h) { la('số người: ' + t, H.timSoNguoi(t, h), x); }
+so('hai người', '2'); so('một mình tôi', '1'); so('một', '1', 1); so('dạ 3 ạ', '3', 1); so('mười hai người', 'Trên 10 người'); so('mười người', '10'); so('hai vợ chồng', '2'); so('3 giờ', '', 1); so('trên mười người', 'Trên 10 người'); so('không người', '');
+function ten(t, x, h) { la('tên: ' + t, H.timTen(t, h), x); }
+ten('Nguyễn Văn A', 'Nguyễn Văn A', 1); ten('dạ tôi tên là nguyễn văn ba ạ', 'Nguyễn Văn Ba', 1); ten('Lê Thị Năm', 'Lê Thị Năm', 1); ten('tôi tên là Trần Văn Tư số điện thoại 0931414139', 'Trần Văn Tư', 0); ten('Nguyễn Văn A, 0931 414 139', 'Nguyễn Văn A', 1); ten('Nguyễn Văn Chín không chín ba một bốn một bốn một ba chín', 'Nguyễn Văn Chín', 1); ten('không', '', 1); ten('đặt lịch ngày mai', '', 1); ten('tôi muốn đặt lịch', '', 0);
+function lenh(t, x) { la('lệnh: ' + t, H.lenh(t), x); }
+lenh('Xác nhận', 'dongy'); lenh('dạ đúng rồi ạ', 'dongy'); lenh('không xác nhận', 'khong'); lenh('chưa đúng', 'khong'); lenh('đừng gửi', 'khong'); lenh('khoan đã', 'khong'); lenh('sửa lại', 'sua'); lenh('đổi giờ thành 4 giờ chiều', 'sua'); lenh('hủy', 'huy'); lenh('huỷ bỏ', 'huy'); lenh('đọc lại', 'doclai'); lenh('cho tôi gặp nhân viên', 'goi'); lenh('nhập tay', 'nhaptay'); lenh('xác nhận giúp tôi là mấy giờ', ''); lenh('gửi đi', 'dongy'); lenh('không gửi đi', 'khong'); lenh('ba giờ chiều', '');
+la('lọc TalkBack', H.locMay('Bấm để nói ba giờ chiều dừng đọc chính tả'), 'ba giờ chiều');
+var c = H.cau('tôi tên là Nguyễn Văn Ba muốn đặt bấm huyệt toàn thân chiều mai lúc 3 giờ cho hai người số điện thoại 0931 41 41 39', now, '');
+la('cả câu', [c.ten, c.dv, c.ngay, c.gio && H.chotGio(c.gio, '', c.ngay, CAI), c.so, c.sdt], ['Nguyễn Văn Ba', ['toanthan'], '2026-12-18', { h: 15, m: 0 }, '2', '0931414139']);
+c = H.cau('Tôi muốn đặt lịch bấm huyệt chiều mai', now, ''); la('câu trong báo cáo', [c.dv, c.chung, c.ngay, c.gio, c.buoi, c.so, c.ten, c.sdt], [[], true, '2026-12-18', null, 'chiều', '', '', '']);
+c = H.cau('làm tại nhà đau cổ vai gáy sáng thứ bảy', now, ''); la('tại nhà', [c.noi, c.dv, c.ngay, c.buoi], ['nha', ['covaigay'], '2026-12-19', 'sáng']);
+c = H.cau('20/12 lúc 9 giờ', now, ''); la('không nhận nhầm ngày thành sđt', [c.sdt, c.sdtLoi, c.ngay], ['', '', '2026-12-20']);
+console.log((n - hong) + '/' + n + ' câu đạt'); process.exit(hong ? 1 : 0);
