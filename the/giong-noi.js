@@ -16,7 +16,7 @@ function cachNgay(a, b) { return Math.round((Date.UTC(b.getFullYear(), b.getMont
 /* Micro hay thu luôn tiếng TalkBack. Bỏ các câu của máy, chỉ giữ lời khách. */
 HIEU.locMay = function (t) {
   return String(t || '').normalize('NFC')
-    .replace(/(dừng đọc chính tả|bắt đầu đọc chính tả|bấm để nói|nhấn đúp để kích hoạt|chạm hai lần để kích hoạt|nhấn đúp và giữ để nhấn và giữ|đang nghe)/gi, ' ')
+    .replace(/(dừng đọc chính tả|bắt đầu đọc chính tả|bấm để nói|nhấn đúp để kích hoạt|chạm hai lần để kích hoạt|nhấn đúp và giữ để nhấn và giữ|đang nghe|hãy nói ngay bây giờ|nói ngay bây giờ)/gi, ' ')
     .replace(/\s+/g, ' ').trim();
 };
 function sach(t) {
@@ -254,7 +254,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = HIEU;
 /* ================= Phần 2: trang "Nói để đặt lịch" ================= */
 if (typeof window !== 'undefined' && typeof document !== 'undefined') (function () {
 'use strict';
-var H = window.HIEU, GN = window.GN = {}, ST = null, MAY = null, DOC = false;
+var H = window.HIEU, GN = window.GN = {}, ST = null, MAY = null, DOC = coApp0('doc');
+function coApp0(t) { return !!(window.ThanhTungApp && typeof window.ThanhTungApp[t] === 'function'); }
+function mayTB() { try { return coApp0('dangTalkBack') && ThanhTungApp.dangTalkBack(); } catch (e) { return false; } }
 var THU_TU = ['dv', 'ngay', 'gio', 'so', 'ten', 'sdt', 'diachi'];
 var TEN_MUC = { dv: 'Dịch vụ', noi: 'Nơi làm', ngay: 'Ngày', gio: 'Giờ', so: 'Số người', ten: 'Họ tên', sdt: 'Số điện thoại', diachi: 'Địa chỉ của khách' };
 function moi() { return { dv: '', noi: 'coso', ngay: '', gio: null, buoi: '', so: '', ten: '', sdt: '', diachi: '', buoc: 'dv', hut: 0, nghe: '', cau: '', chon: null, dang: false, xong: false, sua: '' }; }
@@ -427,7 +429,7 @@ GN.ngheLoi = function (ma) {
 function loiMic(t) { ST.cau = t + ' Anh chị gõ câu trả lời, bấm nút chọn sẵn, hoặc chuyển sang nhập tay. ' + hoi(ST.buoc); ve(); }
 /* ----- Đọc: máy bật TalkBack thì để TalkBack đọc, app không đọc chồng ----- */
 function doc() {
-  if (coApp('doc')) { try { if (!ThanhTungApp.dangTalkBack()) ThanhTungApp.doc(ST.cau); } catch (e) {} return; }
+  if (coApp('doc')) { try { if (DOC && !mayTB()) ThanhTungApp.doc(ST.cau); } catch (e) {} return; }
   if (!DOC || !window.speechSynthesis) return;
   try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(ST.cau); u.lang = 'vi-VN'; speechSynthesis.speak(u); } catch (e) {}
 }
@@ -460,7 +462,7 @@ function khung() {
   s += '<label for="gngo">Hoặc gõ câu trả lời</label><input id="gngo" maxlength="300" autocomplete="off" onkeydown="if(event.key===\'Enter\')GN.go()"><div style="height:10px"></div><button class="nut phu" type="button" onclick="GN.go()">Trả lời bằng chữ</button></section>';
   s += '<section class="the"><h2>Cần giúp</h2><button class="nut phu" type="button" onclick="GN.docLai()">Nghe lại câu hỏi</button>' + (ST.buoc !== 'dv' ? '<button class="nut phu" type="button" onclick="GN.lui()">Quay lại câu trước</button>' : '') +
     '<button class="nut phu" type="button" onclick="GN.nhapTay()">Chuyển sang nhập tay</button><a class="nut phu" href="tel:' + SDT + '">Gọi cơ sở: ' + SDT_DOC + '</a>' +
-    (!coApp('doc') && window.speechSynthesis ? '<button class="nut phu" type="button" onclick="GN.batDoc()">' + (DOC ? 'Tắt giọng đọc của trang' : 'Bật giọng đọc của trang, khi không dùng TalkBack') + '</button>' : '') +
+    ((coApp('doc') ? !mayTB() : window.speechSynthesis) ? '<button class="nut phu" type="button" onclick="GN.batDoc()">' + (DOC ? 'Tắt giọng đọc' : 'Bật giọng đọc, khi không dùng TalkBack') + '</button>' : '') +
     (ST.buoc !== 'tomtat' ? '<button class="nut do" type="button" onclick="GN.huy()">Hủy, không đặt nữa</button>' : '') +
     '<p>' + (GN.coMic() ? 'Lời nói do dịch vụ nhận giọng nói của máy đổi thành chữ. App không lưu âm thanh. ' : '') + 'Trợ lý chỉ giúp đặt lịch, không chẩn đoán và không tư vấn bệnh.</p></section>';
   return s;

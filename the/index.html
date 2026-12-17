@@ -1449,7 +1449,7 @@ function layBoDoc(xong) {
     xong(function (v, cb) { var w = v.videoWidth, h = v.videoHeight; if (!w || !window.jsQR) return cb(''); var k = Math.min(1, 640 / w); c.width = w * k | 0; c.height = h * k | 0; g.drawImage(v, 0, 0, c.width, c.height); var r = window.jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height); cb(r ? r.data : ''); });
   }
   if (window.jsQR) return dung();
-  var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; sc.onload = dung; sc.onerror = function () { xong(null); }; document.head.appendChild(sc);
+  var sc = document.createElement('script'); sc.src = 'jsQR.js'; sc.onload = dung; sc.onerror = function () { xong(null); }; document.head.appendChild(sc);
 }
 function quetQR() {
   var o = document.getElementById('vungquet'); if (!o) return;
