@@ -1610,7 +1610,7 @@ function soGoi(kieu, du, xong) {
   layToken(function (tok) {
     if (!tok) return xong('Bạn cần đăng nhập lại.');
     var x = new XMLHttpRequest(); x.timeout = 30000;
-    if (kieu === 'GET') du = { lenh: 'doc', ngay: du.ngay };
+    if (kieu === 'GET') du = { lenh: 'doc', ngay: du.ngay, nv: du.nv || '' };
     du.tok = tok; x.open('POST', url); x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
     x.onload = function () { var kq = null; try { kq = JSON.parse(x.responseText); } catch (e) {} if (kq && kq.ok) xong(null, kq); else xong((kq && kq.loi) || 'Sổ chưa trả lời đúng. Bạn thử lại.'); };
     x.onerror = x.ontimeout = function () { xong('Không kết nối được sổ. Bạn kiểm tra mạng rồi thử lại.'); };
@@ -1618,8 +1618,24 @@ function soGoi(kieu, du, xong) {
   });
 }
 var SO = { ds: [], sua: null, xoaCho: -1 };
+/* Bản 3.8, phân quyền sổ: chỉ quản lý (Chủ, Quản trị) được xóa dòng và sửa dòng cũ. Nhân viên sửa được dòng chính mình vừa ghi, trong 10 phút.
+   Ngày cũ: nhân viên chỉ thấy khách của kỹ thuật viên đang chọn. Apps Script kiểm lại cùng quy tắc, nên đổi app cũng không vượt được. */
+function laQLSo() { return quyenNV() >= 2; }
+function laNgayCu(iso) { return iso < soNgayISO(0); }
+function suaDuoc(r) {
+  if (laQLSo()) return true;
+  if (r._vua && Date.now() - r._vua <= 600000) return true;
+  var m = /^Ghi bởi (\S+) lúc (\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)/.exec(String(r.ghiboi || '')), em = '';
+  try { em = String(localStorage.getItem('tt_email') || '').toLowerCase(); } catch (e) {}
+  if (!m || !em || m[1].toLowerCase() !== em) return false;
+  var c = Date.now() - Date.UTC(+m[4], +m[3] - 1, +m[2], +m[5] - 7, +m[6]);
+  return c >= -60000 && c <= 600000;
+}
+var CHU_QUYEN_SO = 'Chỉ quản lý được sửa, xóa dòng đã ghi. Nhân viên sửa được dòng mình vừa ghi trong 10 phút. Ngày cũ, nhân viên chỉ xem khách của mình.';
 function suaDongSo(i) {
-  var r = SO.ds[i]; if (!r) return; SO.sua = r;
+  var r = SO.ds[i]; if (!r) return;
+  if (!suaDuoc(r)) { baoNV('Chỉ quản lý được sửa dòng đã ghi. Bạn sửa được dòng mình vừa ghi trong 10 phút. Bạn nhờ quản lý sửa giúp.'); return; }
+  SO.sua = r;
   document.getElementById('soten').value = r.ten || ''; document.getElementById('sosdt').value = String(r.sdt || '').replace(/\D/g, '');
   var tm0 = +r.tm || 0, ck0 = +r.ck || 0; document.getElementById('sotientra').value = (tm0 + ck0) || ''; document.getElementById('sock').value = tm0 && ck0 ? ck0 : ''; var g0 = sbTachGhiChu(r.ghichu); document.getElementById('soghichu').value = g0.ghichu; datDVChinh(g0.dv); document.getElementById('sotra').value = tm0 && ck0 ? 'hai' : ck0 ? 'ck' : 'tm'; doiTraSo();
   SO_DV.forEach(function (d) { datDV(d[0], +r[d[0]] || 0); });
@@ -1638,6 +1654,7 @@ function huySuaSo() {
 }
 function xoaDongSo(i) {
   var r = SO.ds[i]; if (!r) return;
+  if (!laQLSo()) { baoNV('Chỉ quản lý được xóa dòng trong sổ. Bạn nhờ quản lý xóa giúp.'); return; }
   if (SO.xoaCho !== i) { SO.xoaCho = i; var b = document.getElementById('xso' + i); if (b) { b.textContent = 'Bấm thêm lần nữa để xóa dòng của ' + r.ten; b.focus(); } return; }
   SO.xoaCho = -1; nutCho('xso' + i, true);
   soGoi('POST', { lenh: 'xoa', ngay: soChonNgay(), dong: r.dong, ten: r.ten }, function (loi, kq) {
@@ -1651,17 +1668,22 @@ function veSo(kq) {
   var ds = kq.ds || [], tm = 0, ck = 0; ds.forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; });
   var nc = ds.filter(function (r) { return +r.combo > 0; }).length;
   var s = '<h2>Sổ ngày ' + esc(kq.trang) + ': ' + ds.length + ' khách</h2><p>Trong đó ' + nc + ' khách dùng combo đã trả trước, ' + (ds.length - nc) + ' khách trả tiền.</p><p>Tiền mặt ' + docTien(tm) + ', chuyển khoản ' + docTien(ck) + ', cộng ' + docTien(tm + ck) + '.</p>';
+  if (kq.rieng) s = '<h2>Sổ ngày ' + esc(kq.trang) + ', khách của ' + esc(kq.nv || '') + ': ' + ds.length + ' khách</h2><p>Ngày cũ, nhân viên chỉ xem khách của kỹ thuật viên đang chọn ở ô Kỹ thuật viên làm. Muốn xem khách người khác, bạn đổi tên ở ô đó.</p>' + (ds.length ? '<p>Tiền khách của ' + esc(kq.nv || '') + ': ' + docTien(tm + ck) + '.</p>' : '');
+  else if (!laQLSo()) s = '<h2>Sổ ngày ' + esc(kq.trang) + ': ' + ds.length + ' khách</h2><p>Trong đó ' + nc + ' khách dùng combo đã trả trước, ' + (ds.length - nc) + ' khách trả tiền.</p>';
+  if (!laQLSo()) s += '<p>' + CHU_QUYEN_SO + '</p>';
   s += ds.length ? '<ul class="buoi">' + ds.map(function (r, i) {
     var dv = SO_DV_THEM.filter(function (d) { return +r[d[0]]; }).map(function (d) { return d[1] + (+r[d[0]] > 1 ? ' ' + r[d[0]] + ' lần' : ''); }).join(', ');
     return '<li><span>' + (i + 1) + '. ' + esc(r.ten + (dv ? ', ' + dv : '') + (r.nv ? ', ' + r.nv + ' làm' : '') + (r.ghichu ? ', ghi chú: ' + r.ghichu : '')) + '</span><b>' + docTien((+r.tm || 0) + (+r.ck || 0)) + ((+r.tm && +r.ck) ? ', trả cả hai' : (+r.ck ? ', chuyển khoản' : (+r.tm ? ', tiền mặt' : ''))) + '</b>' +
-      '<button class="nut phu" type="button" onclick="suaDongSo(' + i + ')">Sửa dòng của ' + esc(r.ten) + '</button><button class="nut do" id="xso' + i + '" type="button" onclick="xoaDongSo(' + i + ')">Xóa dòng của ' + esc(r.ten) + '</button></li>';
+      (suaDuoc(r) ? '<button class="nut phu" type="button" onclick="suaDongSo(' + i + ')">Sửa dòng của ' + esc(r.ten) + '</button>' : '') + (laQLSo() ? '<button class="nut do" id="xso' + i + '" type="button" onclick="xoaDongSo(' + i + ')">Xóa dòng của ' + esc(r.ten) + '</button>' : '') + '</li>';
   }).join('') + '</ul>' : '<p>Chưa có khách nào trong ngày này.</p>';
   if (kq.link && /^https:\/\/docs\.google\.com\//.test(kq.link)) s += '<a class="nut phu" href="' + esc(kq.link) + '" target="_blank" rel="noopener">Mở sổ trên Google Sheet</a>';
   o.innerHTML = s;
 }
 function taiSo() {
   var o = document.getElementById('dsso'); if (!o) return; o.innerHTML = '<p>Đang tải sổ...</p>';
-  soGoi('GET', { ngay: soChonNgay() }, function (loi, kq) { if (!document.getElementById('dsso')) return; if (loi) { o.innerHTML = '<p>' + loi + '</p>'; return; } veSo(kq); });
+  var sn = document.getElementById('sonv'), nv = sn ? sn.value : '';
+  if (sn && !sn.dataset.nghe) { sn.dataset.nghe = '1'; sn.addEventListener('change', function () { if (!laQLSo() && laNgayCu(soChonNgay())) taiSo(); }); }
+  soGoi('GET', { ngay: soChonNgay(), nv: nv }, function (loi, kq) { if (!document.getElementById('dsso')) return; if (loi) { o.innerHTML = '<p>' + loi + '</p>'; return; } if (kq.rieng) kq.nv = nv; veSo(kq); });
 }
 function luuSo() {
   var ten = giaTri('soten'); if (!ten) { baoNV('Bạn nhập tên khách.'); document.getElementById('soten').focus(); return; }
@@ -1676,7 +1698,7 @@ function luuSo() {
   nutCho('nutso', true);
   soGoi('POST', du, function (loi, kq) {
     if (loi) { nutCho('nutso', false); baoNV('Chưa lưu được. ' + loi); return; }
-    veSo(kq);
+    if (kq.rieng) kq.nv = du.nv; veSo(kq);
     function xong(them) {
       nutCho('nutso', false);
       ['soten', 'sosdt', 'sotientra', 'sock', 'soghichu'].forEach(function (i) { document.getElementById(i).value = ''; });
@@ -1760,6 +1782,7 @@ function sbTachGhiChu(g) {
 function trangSoBang() {
   return '<section class="the">' +
     '<label for="sbngay">Ngày</label><select id="sbngay" onchange="taiSoBang()">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { var v = soNgayISO(i); return '<option value="' + v + '">' + (i === 0 ? 'Hôm nay, ' : i === 1 ? 'Hôm qua, ' : '') + v.slice(8, 10) + '/' + v.slice(5, 7) + '</option>'; }).join('') + '</select>' +
+    (laQLSo() ? '' : '<p>' + CHU_QUYEN_SO + '</p>' + oChonNguoi('sbnv', 'Ngày cũ, xem khách của kỹ thuật viên')) +
     '<div class="bangcuon"><table class="bangso"><caption class="chidoc">Sổ khách, mỗi dòng một khách. Rời khỏi dòng là dòng tự lưu vào Google Sheet.</caption><thead><tr><th scope="col" aria-label="Số thứ tự"></th><th scope="col">Tên khách</th><th scope="col">Dịch vụ, giá</th>' +
     '<th scope="col">Dịch vụ thêm</th><th scope="col">Combo, số lần</th>' +
     '<th scope="col">Kỹ thuật viên</th><th scope="col">Tiền mặt</th><th scope="col">Chuyển khoản</th><th scope="col">Số điện thoại</th><th scope="col">Ghi chú</th><th scope="col">Trạng thái</th><th scope="col">Xóa</th></tr></thead>' +
@@ -1771,7 +1794,7 @@ function sbNgay() { var e = document.getElementById('sbngay'); return e ? e.valu
 function sbBao(t) { var b = document.getElementById('sbtb'); if (b) b.textContent = t; }
 function sbDongMoi() { var nv = ''; try { nv = localStorage.getItem('tt_nguoilam') || ''; } catch (e) {} var r = { dong: 0, ten: '', dv: '', nv: nv, tra: 'tm', tm: '', ck: '', sdt: '', ghichu: '', _ban: 0, tt: 'Dòng mới' }; SO_DV.forEach(function (d) { r[d[0]] = ''; }); return r; }
 function sbTuSo(x) {
-  var g = sbTachGhiChu(x.ghichu), r = { dong: x.dong, ten: x.ten || '', dv: g.dv, nv: x.nv || '', tra: (+x.ck && !(+x.tm)) ? 'ck' : 'tm', dichvu: +x.dichvu || 0, tm: chuanTien(x.tm) || '', ck: chuanTien(x.ck) || '', sdt: String(x.sdt || '').replace(/\D/g, ''), ghichu: g.ghichu, diachi: x.diachi || '', namsinh: x.namsinh || '', benhly: x.benhly || '', _ban: 0, tt: 'Đã lưu' };
+  var g = sbTachGhiChu(x.ghichu), r = { ghiboi: x.ghiboi || '', dong: x.dong, ten: x.ten || '', dv: g.dv, nv: x.nv || '', tra: (+x.ck && !(+x.tm)) ? 'ck' : 'tm', dichvu: +x.dichvu || 0, tm: chuanTien(x.tm) || '', ck: chuanTien(x.ck) || '', sdt: String(x.sdt || '').replace(/\D/g, ''), ghichu: g.ghichu, diachi: x.diachi || '', namsinh: x.namsinh || '', benhly: x.benhly || '', _ban: 0, tt: 'Đã lưu' };
   SO_DV.forEach(function (d) { r[d[0]] = +x[d[0]] || ''; }); return r;
 }
 function sbO(i, k, r) {
@@ -1786,9 +1809,9 @@ function sbO(i, k, r) {
   return '<input data-i="' + i + '" data-k="' + k + '" ' + kieu + ' aria-label="' + nhan + ', ' + n + '" value="' + esc(v) + '">';
 }
 function sbVeDong(i) {
-  var r = SB.ds[i];
-  return '<tr id="sbd' + i + '"' + (/Chưa/.test(r.tt) ? ' class="loi"' : '') + '><th scope="row">' + (i + 1) + '</th>' + SB_COT.map(function (k) { return '<td>' + sbO(i, k, r) + '</td>'; }).join('') +
-    '<td class="tt" id="sbt' + i + '">' + esc(r.tt || '') + '</td><td>' + (r.dong ? '<button class="nut do" style="min-height:38px;padding:4px 8px;margin:0" type="button" id="sbx' + i + '" onclick="sbXoa(' + i + ')">Xóa dòng ' + (i + 1) + '</button>' : '') + '</td></tr>';
+  var r = SB.ds[i], khoa = r.dong && !suaDuoc(r);
+  return '<tr id="sbd' + i + '"' + (/Chưa/.test(r.tt) ? ' class="loi"' : '') + '><th scope="row">' + (i + 1) + '</th>' + SB_COT.map(function (k) { var o = sbO(i, k, r); if (khoa) o = o.replace(/<(input|select) /g, '<$1 disabled '); return '<td>' + o + '</td>'; }).join('') +
+    '<td class="tt" id="sbt' + i + '">' + esc(khoa && r.tt === 'Đã lưu' ? 'Đã lưu, chỉ quản lý sửa' : (r.tt || '')) + '</td><td>' + (r.dong && laQLSo() ? '<button class="nut do" style="min-height:38px;padding:4px 8px;margin:0" type="button" id="sbx' + i + '" onclick="sbXoa(' + i + ')">Xóa dòng ' + (i + 1) + '</button>' : '') + '</td></tr>';
 }
 function sbVe(giuO) {
   var b = document.getElementById('sbthan'); if (!b) return;
@@ -1799,7 +1822,10 @@ function sbTong() {
   var o = document.getElementById('sbtong'); if (!o) return;
   var tm = 0, ck = 0, so = 0, nc = 0, theo = {};
   SB.ds.forEach(function (r) { if (!String(r.ten).trim()) return; so++; if (+r.combo > 0) nc++; var a = +r.tm || 0, c = +r.ck || 0; tm += a; ck += c; var n = r.nv || 'Chưa chọn kỹ thuật viên'; theo[n] = theo[n] || { so: 0, tien: 0 }; theo[n].so++; theo[n].tien += a + c; });
-  o.innerHTML = '<h2>Tổng ngày ' + sbNgay().slice(8, 10) + '/' + sbNgay().slice(5, 7) + ': ' + so + ' khách</h2><p>Trong đó ' + nc + ' khách dùng combo đã trả trước, ' + (so - nc) + ' khách trả tiền.</p><p>Tiền mặt ' + docTien(tm) + ', chuyển khoản ' + docTien(ck) + ', cộng ' + docTien(tm + ck) + '.</p>' +
+  var ql = laQLSo(), nn = sbNgay().slice(8, 10) + '/' + sbNgay().slice(5, 7);
+  if (SB.rieng) { o.innerHTML = '<h2>Ngày ' + nn + ', khách của ' + esc(SB.rieng) + ': ' + so + ' khách</h2><p>Tiền khách của ' + esc(SB.rieng) + ': ' + docTien(tm + ck) + '.</p><p>Ngày cũ, nhân viên chỉ xem khách của kỹ thuật viên đang chọn ở ô phía trên bảng.</p>'; return; }
+  if (!ql) { o.innerHTML = '<h2>Tổng ngày ' + nn + ': ' + so + ' khách</h2><p>Trong đó ' + nc + ' khách dùng combo đã trả trước, ' + (so - nc) + ' khách trả tiền.</p><h2>Theo từng kỹ thuật viên</h2>' + (Object.keys(theo).length ? '<ul class="gia">' + Object.keys(theo).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (n) { return '<li><span>' + esc(n) + '</span><b>' + theo[n].so + ' khách</b></li>'; }).join('') + '</ul>' : '<p>Chưa có khách.</p>') + '<p>Tổng tiền cả ngày chỉ quản lý xem.</p>'; return; }
+  o.innerHTML = '<h2>Tổng ngày ' + nn + ': ' + so + ' khách</h2><p>Trong đó ' + nc + ' khách dùng combo đã trả trước, ' + (so - nc) + ' khách trả tiền.</p><p>Tiền mặt ' + docTien(tm) + ', chuyển khoản ' + docTien(ck) + ', cộng ' + docTien(tm + ck) + '.</p>' +
     '<h2>Theo từng kỹ thuật viên</h2>' + (Object.keys(theo).length ? '<ul class="gia">' + Object.keys(theo).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (n) { return '<li><span>' + esc(n) + ': ' + theo[n].so + ' khách</span><b>' + docTien(theo[n].tien) + '</b></li>'; }).join('') + '</ul>' : '<p>Chưa có khách.</p>');
 }
 function sbThemDong(focus) {
@@ -1810,11 +1836,12 @@ function sbThemDong(focus) {
 function taiSoBang(lang) {
   var b = document.getElementById('sbthan'); if (!b) return;
   if (!lang) b.innerHTML = '<tr><td colspan="19">Đang tải sổ...</td></tr>';
-  var ngay = sbNgay();
-  soGoi('GET', { ngay: ngay }, function (loi, kq) {
+  var ngay = sbNgay(), sbn = document.getElementById('sbnv'), nvXem = sbn ? sbn.value : '';
+  if (sbn && !sbn.dataset.nghe) { sbn.dataset.nghe = '1'; sbn.addEventListener('change', function () { if (laNgayCu(sbNgay())) taiSoBang(); }); }
+  soGoi('GET', { ngay: ngay, nv: nvXem }, function (loi, kq) {
     if (!document.getElementById('sbthan') || ngay !== sbNgay()) return;
     if (loi) { if (!lang) b.innerHTML = '<tr><td colspan="19">' + esc(loi) + '</td></tr>'; return; }
-    SB.ngay = ngay; SB.xoaCho = -1;
+    SB.ngay = ngay; SB.xoaCho = -1; SB.rieng = kq.rieng ? nvXem : '';
     SB.ds = (kq.ds || []).map(sbTuSo); SB.ds.push(sbDongMoi()); sbVe();
     var l = document.getElementById('sblink'); if (l) l.innerHTML = (kq.link && /^https:\/\/docs\.google\.com\//.test(kq.link)) ? '<a class="nut phu" href="' + esc(kq.link) + '" target="_blank" rel="noopener">Mở sổ trang ' + esc(kq.trang) + ' trên Google Sheet</a>' : '';
     if (!lang) sbBao('Đã tải sổ ngày ' + kq.trang + ', có ' + (kq.ds || []).length + ' khách.');
@@ -1911,7 +1938,8 @@ function sbLuu(i) {
     if (loi) { r._ban = 1; sbDatTT(i, 'Chưa lưu: ' + loi); sbBao('Dòng ' + (i + 1) + ', ' + du.ten + ', chưa lưu được. ' + loi); return; }
     r.dong = kq.dong || r.dong;
     var tr = document.getElementById('sbd' + i), cx = tr && tr.lastElementChild;
-    if (cx && !cx.querySelector('button')) cx.innerHTML = '<button class="nut do" style="min-height:38px;padding:4px 8px;margin:0" type="button" id="sbx' + i + '" onclick="sbXoa(' + i + ')">Xóa dòng ' + (i + 1) + '</button>';
+    if (moi) r._vua = Date.now();
+    if (cx && !cx.querySelector('button') && laQLSo()) cx.innerHTML = '<button class="nut do" style="min-height:38px;padding:4px 8px;margin:0" type="button" id="sbx' + i + '" onclick="sbXoa(' + i + ')">Xóa dòng ' + (i + 1) + '</button>';
     sbDatTT(i, 'Đã lưu'); sbTong();
     if (moi) {
       if (i === SB.ds.length - 1) sbThemDong(false);
@@ -1923,6 +1951,7 @@ function sbLuu(i) {
 function sbHai(i) { var r = SB.ds[i]; if (!r) return; r._hai = r.tm + '/' + r.ck; r._ban = 1; sbLuu(i); }
 function sbXoa(i) {
   var r = SB.ds[i]; if (!r || !r.dong) return;
+  if (!laQLSo()) { sbBao('Chỉ quản lý được xóa dòng trong sổ. Bạn nhờ quản lý xóa giúp.'); return; }
   if (SB.xoaCho !== i) { SB.xoaCho = i; var b = document.getElementById('sbx' + i); if (b) { b.textContent = 'Bấm lần nữa để xóa ' + (r.ten || 'dòng ' + (i + 1)); b.focus(); } return; }
   SB.xoaCho = -1; nutCho('sbx' + i, true);
   soGoi('POST', { lenh: 'xoa', ngay: SB.ngay || sbNgay(), dong: r.dong, ten: r.ten }, function (loi) {

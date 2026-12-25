@@ -25,11 +25,24 @@ GIA_LAM_THEM = { giachoi: 100, dsh: 100, dienxung: 50, gtm: 50 };
 var _soGia = [{ dong: 3, ten: 'Khách mẫu 1', nv: 'Sinh', tm: 300, ck: '', ghichu: 'Bấm huyệt toàn thân' }, { dong: 4, ten: 'Khách mẫu 2', nv: 'Huy', tm: 300, ck: '', ghichu: 'Bấm huyệt toàn thân' }, { dong: 5, ten: 'Khách mẫu 3', nv: 'Huy', tm: 250, ck: '', ghichu: 'Hỗ trợ điều trị đau cổ vai gáy' }, { dong: 6, ten: 'Khách mẫu 4', nv: 'Huy', tm: '', ck: 300, ghichu: 'Bấm huyệt toàn thân' }];
 /* Ngày cũ trong tháng: sổ mẫu sinh sẵn, mỗi ngày vài khách cho mỗi người */
 function _soCu(iso) { var d = +iso.slice(8, 10), ds = [], nv = ['Hiển', 'Sinh', 'Đạt', 'Huy', 'Tùng']; nv.forEach(function (n, i) { for (var k = 0; k < (d * (i + 3)) % 4; k++) ds.push({ ten: 'Khách mẫu ' + d + '-' + i + '-' + k, nv: n, tm: 300, ck: '', ghichu: 'Bấm huyệt toàn thân' }); }); return ds; }
+/* Sổ giả làm theo đúng quy tắc của Apps Script bản 3.8: chỉ quản lý xóa và sửa dòng cũ; nhân viên sửa dòng mình vừa ghi trong 10 phút; ngày cũ nhân viên chỉ nhận khách của mình. */
+var _soNgay = {};
+function _soCua(iso) { if (!_soNgay[iso]) _soNgay[iso] = iso === ngayISO() ? _soGia : _soCu(iso).map(function (x, i) { x.dong = i + 3; return x; }); return _soNgay[iso]; }
+function _luc() { var v = new Date(Date.now() + 7 * 3600e3), p = function (n) { return ('0' + n).slice(-2); }; return p(v.getUTCDate()) + '/' + p(v.getUTCMonth() + 1) + '/' + v.getUTCFullYear() + ' ' + p(v.getUTCHours()) + ':' + p(v.getUTCMinutes()); }
 soGoi = function (kieu, du, xong) {
   setTimeout(function () {
-    var tr = String(du.ngay).slice(8, 10) + '.' + String(du.ngay).slice(5, 7);
-    if (kieu === 'POST') { var o = {}; for (var k in du) o[k] = du[k]; o.dong = _soGia.length + 3; _soGia.push(o); }
-    var homNay = du.ngay === ngayISO(); xong(null, { ok: true, trang: tr, dong: _soGia.length + 2, ds: homNay ? _soGia.slice() : _soCu(du.ngay) });
+    var tr = String(du.ngay).slice(8, 10) + '.' + String(du.ngay).slice(5, 7), ds = _soCua(du.ngay), ql = (+localStorage.getItem('tt_nv') || 0) >= 2;
+    var cu = !ql && du.ngay < ngayISO(), minh = String(du.nv || '').trim().toLowerCase();
+    function tra(dong) { var d2 = ds.slice(); if (cu) d2 = d2.filter(function (r) { return minh && String(r.nv).trim().toLowerCase() === minh; }); xong(null, { ok: true, trang: tr, dong: dong, rieng: cu ? 1 : 0, ds: d2 }); }
+    if (kieu === 'GET') return tra();
+    if (du.lenh === 'xoa') { if (!ql) return xong('Chỉ quản lý được xóa dòng trong sổ. Bạn nhờ quản lý xóa giúp.'); for (var j = 0; j < ds.length; j++) if (ds[j].dong === du.dong) { ds.splice(j, 1); break; } return tra(); }
+    if (du.dong) {
+      var r0 = null; ds.forEach(function (x) { if (x.dong === du.dong) r0 = x; });
+      if (!r0) return xong('Sổ vừa thay đổi, bạn tải lại sổ rồi thử lại.');
+      if (!ql && !(r0._vua && Date.now() - r0._vua <= 600000)) return xong('Chỉ quản lý được sửa dòng đã ghi. Nhân viên chỉ sửa được dòng mình vừa ghi, trong 10 phút. Bạn nhờ quản lý sửa giúp.');
+      for (var k in du) if (k !== 'tok') r0[k] = du[k]; return tra(du.dong);
+    }
+    var o = {}; for (var k2 in du) o[k2] = du[k2]; o.dong = ds.reduce(function (m, x) { return Math.max(m, x.dong || 2); }, 2) + 1; o._vua = Date.now(); o.ghiboi = 'Ghi bởi ' + (localStorage.getItem('tt_email') || '') + ' lúc ' + _luc(); ds.push(o); tra(o.dong);
   }, 150);
 };
 taiTenNV = function () { apTenNV(['Hiển', 'Sinh', 'Đạt', 'Huy', 'Tùng']); };

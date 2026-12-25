@@ -277,7 +277,7 @@ GK.thang = function () {
   function mot() {
     if (k >= ngay.length) return;
     var d = ngay[k++];
-    soGoi('GET', { ngay: d }, function (l, r) {
+    soGoi('GET', { ngay: d, nv: ten }, function (l, r) {
       if (l) loi++; else kq[d] = (r.ds || []).filter(function (x) { return String(x.nv || '').trim() === ten; });
       xong++; if (xong === ngay.length) het(); else mot();
     });
@@ -377,7 +377,7 @@ function khung() {
   s += '<section class="the"><h2>Cần giúp</h2>' + nut('Nghe lại câu hỏi', 'GK.docLai()') + (ST.ktv ? nut('Đổi người làm, đang là ' + ST.ktv, 'GK.doiKTV()') : '') +
     ((coApp1('doc') ? !mayTB() : window.speechSynthesis) ? nut(DOC ? 'Tắt giọng đọc' : 'Bật giọng đọc', 'GK.batDoc()') : '') +
     '<a class="nut phu" href="#/nhanvien/so">Xem sổ khách hôm nay</a>' +
-    '<p>' + (laQL() ? 'Quyền quản lý: được đổi số tiền khác bảng giá và xem tổng cả cơ sở.' : 'Quyền nhân viên: ghi theo bảng giá, xem số khách hôm nay của mọi người, ngày cũ chỉ xem khách của mình. Cần đổi số tiền thì nhờ quản lý.') + '</p><p>Lời nói do dịch vụ nhận giọng nói của máy đổi thành chữ. App không lưu âm thanh. Giá tính theo bảng giá của cơ sở.</p></section>';
+    '<p>' + (laQL() ? 'Quyền quản lý: được đổi số tiền khác bảng giá, xem tổng cả cơ sở, sửa và xóa dòng trong sổ.' : 'Quyền nhân viên: ghi theo bảng giá, xem số khách hôm nay của mọi người, ngày cũ chỉ xem khách của mình. Cần đổi số tiền, sửa hay xóa dòng đã ghi thì nhờ quản lý.') + '</p><p>Lời nói do dịch vụ nhận giọng nói của máy đổi thành chữ. App không lưu âm thanh. Giá tính theo bảng giá của cơ sở.</p></section>';
   return s;
 }
 function ve() {
