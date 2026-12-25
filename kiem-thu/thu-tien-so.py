@@ -28,6 +28,7 @@ with sync_playwright() as p:
                 k,_,v=x.partition(':')
                 if k=='dv': g.select_option(o('dv') if o else '#sodvchinh',{'TT':TT,'VAI':vai,'':''}[v])
                 elif k=='tien': g.locator(tien).fill(''); g.locator(tien).press_sequentially(v)
+                elif o and k!='combo': g.select_option(o('them'),k)
                 elif o: g.locator(o(k)).press_sequentially('1')
                 else: g.evaluate(f"demDV('{k}',1)")
             ra=int(g.input_value(tien) or 0); dat=ra==mong and not er; loi+=not dat

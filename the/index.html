@@ -104,6 +104,11 @@
   body.rong nav.duoi { max-width:none !important; }
   body.rong .nvtab { display:flex; flex-wrap:wrap; gap:8px; }
   body.rong .nvtab .nut { width:auto; flex:1 1 auto; margin:0; min-height:44px; padding:8px 12px; }
+  .chidoc { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .sbmon { display:flex; flex-wrap:wrap; gap:4px; }
+  .sbmon button { display:inline-flex; align-items:center; gap:6px; min-height:36px; margin:2px 0; padding:4px 8px; font:inherit; font-weight:700; border:1px solid var(--xanh); border-radius:8px; background:var(--xanh-nhat); color:var(--xanh); cursor:pointer; }
+  .sbmon button b { color:var(--do); }
+  table.bangso select[data-k="them"] { min-width:180px; }
   .bangcuon { overflow-x:auto; margin-top:12px; }
   table.bangso { border-collapse:collapse; min-width:1250px; width:100%; font-size:15px; }
   table.bangso th, table.bangso td { border:1px solid #C9D3CD; padding:2px; vertical-align:middle; }
@@ -125,7 +130,13 @@
     body.rong .the .nut.chinh, body.rong .the .nut.phu { font-size:21px; font-weight:800; }
     body.rong .the .bangcuon .nut { font-size:18px; }
     body.rong #sbtb, body.rong #sbtong p, body.rong #sbtong li { font-size:20px; }
-    table.bangso { min-width:1660px; }
+    /* Trang bảng: nút chức năng lên trên cùng; tiêu đề chỉ còn cho trình đọc màn hình */
+    body.rong .thanh-tren { position:absolute; width:1px; height:1px; min-height:0; padding:0; overflow:hidden; clip-path:inset(50%); }
+    body.rong .thanh-tren .quaylai, body.rong p.vaitro { display:none; }
+    body.rong .nvtab { margin-top:10px; }
+    table.bangso { min-width:1500px; }
+    table.bangso select[data-k="them"] { width:100%; min-width:250px; font-size:19px; }
+    .sbmon button { font-size:18px; }
     table.bangso caption { font-size:18px; }
     table.bangso thead th { font-size:21px; line-height:1.25; font-weight:800; background:var(--xanh); color:#fff; padding:10px 4px; }
     table.bangso thead th:nth-child(2) { font-size:25px; min-width:210px; }
@@ -1697,7 +1708,26 @@ function congDiemTuSo(du, nv, xong) {
 
 /* ===== Sổ khách dạng bảng (bản 3.7): giống file Excel, cho nhân viên dùng trên máy tính ===== */
 var SB = { ds: [], ngay: '', dang: {}, xoaCho: -1, hen: null };
-var SB_COT = ['ten', 'dv'].concat(SO_DV_THEM.map(function (d) { return d[0]; })).concat(['nv', 'tra', 'tm', 'ck', 'sdt', 'ghichu']);
+var SB_THEM = SO_DV_THEM.filter(function (d) { return d[0] !== 'combo'; });
+var SB_COT = ['ten', 'dv', 'them', 'combo', 'nv', 'tra', 'tm', 'ck', 'sdt', 'ghichu'];
+/* Ô Dịch vụ thêm: chọn trong danh sách thì cộng 1 lần; mỗi món đã chọn là một nút, bấm vào thì bớt 1 lần. Vẫn lưu vào từng cột cũ trên Google Sheet. */
+function sbOThem(i, r) {
+  var n = 'dòng ' + (i + 1), co = SB_THEM.filter(function (d) { return +r[d[0]] > 0; });
+  return '<div class="sbmon">' + co.map(function (d) { var so = +r[d[0]]; return '<button type="button" data-i="' + i + '" onclick="sbThemMon(' + i + ',\'' + d[0] + '\',-1)" aria-label="' + d[1] + ', ' + so + ' lần, ' + n + '. Bấm để bớt 1"><span>' + d[1] + (so > 1 ? ' x' + so : '') + '</span><b aria-hidden="true">✕</b></button>'; }).join('') + '</div>' +
+    '<select data-i="' + i + '" data-k="them" aria-label="Dịch vụ thêm, ' + n + '"><option value="">' + (co.length ? 'Thêm nữa' : 'Chọn làm thêm') + '</option>' + SB_THEM.map(function (d) { return '<option value="' + d[0] + '">' + d[1] + (GIA_LAM_THEM[d[0]] ? ', ' + GIA_LAM_THEM[d[0]] : '') + '</option>'; }).join('') + '</select>';
+}
+function sbThemMon(i, k, d) {
+  var r = SB.ds[i]; if (!r) return;
+  var ten = '', cu = +r[k] || 0, moi = Math.max(0, Math.min(9, cu + d)); SB_THEM.forEach(function (x) { if (x[0] === k) ten = x[1]; });
+  if (moi === cu) return;
+  r[k] = moi || '';
+  var gia = GIA_LAM_THEM[k] || 0, cot = r.tra === 'ck' ? 'ck' : 'tm', tien = (+r[cot] || 0) + (moi - cu) * gia;
+  if (gia) sbDatO(i, cot, tien > 0 ? tien : '');
+  r._ban = 1; sbDatTT(i, 'Chưa lưu');
+  var tr = document.getElementById('sbd' + i), sel = tr && tr.querySelector('[data-k="them"]');
+  if (sel) { sel.focus(); sel.value = ''; var o = sel.parentNode, tam = document.createElement('div'); tam.innerHTML = sbOThem(i, r); o.replaceChild(tam.firstChild, o.firstChild); sel.options[0].textContent = tam.querySelector('select').options[0].textContent; }
+  sbTong(); sbBao('Dòng ' + (i + 1) + ': ' + (d > 0 ? 'thêm ' : 'bớt ') + ten + (moi > 1 ? ', ' + moi + ' lần' : '') + '. ' + (cot === 'ck' ? 'Chuyển khoản ' : 'Tiền mặt ') + (+r[cot] || 0) + ' nghìn.');
+}
 /* Tính lại tiền khi đổi dịch vụ chính, dù làm thêm được ghi trước hay sau. Tiền gõ tay (khác số app tự tính) thì giữ nguyên, trả về null. */
 function tienDoiDV(tien, dvCu, dvMoi, combo, dem, tay) {
   var them = 0; Object.keys(GIA_LAM_THEM).forEach(function (k) { var n = +dem(k) || 0; if (n > 0 && n <= 9) them += n * (GIA_LAM_THEM[k] || 0); });
@@ -1718,10 +1748,10 @@ function sbTachGhiChu(g) {
   return { dv: '', ghichu: g };
 }
 function trangSoBang() {
-  return '<section class="the"><h2>Sổ khách dạng bảng</h2><p>Mỗi khách một dòng, giống file Excel. Gõ xong một ô, bấm Tab hoặc Enter để sang ô kế. Rời khỏi dòng là dòng tự lưu vào Google Sheet. Chọn dịch vụ thì giá tự điền vào cột Tiền mặt, khách chuyển khoản thì chuyển số sang cột Chuyển khoản. Khách có thẻ thành viên thì tự cộng 1 điểm.</p>' +
+  return '<section class="the">' +
     '<label for="sbngay">Ngày</label><select id="sbngay" onchange="taiSoBang()">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { var v = soNgayISO(i); return '<option value="' + v + '">' + (i === 0 ? 'Hôm nay, ' : i === 1 ? 'Hôm qua, ' : '') + v.slice(8, 10) + '/' + v.slice(5, 7) + '</option>'; }).join('') + '</select>' +
-    '<div class="bangcuon"><table class="bangso"><caption style="text-align:left;padding:4px 0">Sổ khách, mỗi dòng một khách</caption><thead><tr><th scope="col">STT</th><th scope="col">Tên khách</th><th scope="col">Dịch vụ, giá</th>' +
-    SO_DV_THEM.map(function (d) { return '<th scope="col">' + d[1] + ', số lần</th>'; }).join('') +
+    '<div class="bangcuon"><table class="bangso"><caption class="chidoc">Sổ khách, mỗi dòng một khách. Rời khỏi dòng là dòng tự lưu vào Google Sheet.</caption><thead><tr><th scope="col" aria-label="Số thứ tự"></th><th scope="col">Tên khách</th><th scope="col">Dịch vụ, giá</th>' +
+    '<th scope="col">Dịch vụ thêm, giá</th><th scope="col">Combo, số lần</th>' +
     '<th scope="col">Kỹ thuật viên</th><th scope="col">Trả bằng</th><th scope="col">Tiền mặt (nghìn)</th><th scope="col">Chuyển khoản (nghìn)</th><th scope="col">Số điện thoại</th><th scope="col">Ghi chú</th><th scope="col">Trạng thái</th><th scope="col">Xóa</th></tr></thead>' +
     '<tbody id="sbthan" oninput="sbNhap(event)" onchange="sbDoi(event)" onkeydown="sbPhim(event)" onfocusout="sbRoi(event)"><tr><td colspan="19">Đang tải sổ...</td></tr></tbody></table></div>' +
     '<div style="height:12px"></div><button class="nut chinh" type="button" onclick="sbThemDong(true)">Thêm khách</button><button class="nut phu" type="button" onclick="taiSoBang()">Tải lại sổ</button>' +
@@ -1736,6 +1766,7 @@ function sbTuSo(x) {
 }
 function sbO(i, k, r) {
   var n = 'dòng ' + (i + 1), v = r[k] == null ? '' : String(r[k]);
+  if (k === 'them') return sbOThem(i, r);
   if (k === 'dv') { var ds = sbDichVu(), co = !v || ds.some(function (d) { return d[0] === v; }); return '<select data-i="' + i + '" data-k="dv" aria-label="Dịch vụ, ' + n + '"><option value="">Chọn dịch vụ</option>' + ds.map(function (d) { return '<option value="' + esc(d[0]) + '"' + (d[0] === v ? ' selected' : '') + '>' + esc(d[0] + ', ' + d[1]) + '</option>'; }).join('') + (co ? '' : '<option selected value="' + esc(v) + '">' + esc(v) + '</option>') + '</select>'; }
   if (k === 'nv') { var dk = dsTenNV().slice(); if (v && dk.indexOf(v) < 0) dk.push(v); return '<select class="chonnguoi" data-i="' + i + '" data-k="nv" aria-label="Kỹ thuật viên, ' + n + '"><option value="">Chọn</option>' + dk.map(function (t) { return '<option' + (t === v ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>'; }
   if (k === 'tra') return '<select data-i="' + i + '" data-k="tra" aria-label="Trả bằng, ' + n + '"><option value="tm"' + (v !== 'ck' ? ' selected' : '') + '>Tiền mặt</option><option value="ck"' + (v === 'ck' ? ' selected' : '') + '>Chuyển khoản</option></select>';
@@ -1789,7 +1820,7 @@ function taiSoBang(lang) {
 }
 function sbDatO(i, k, v) { var r = SB.ds[i]; r[k] = v; var tr = document.getElementById('sbd' + i), o = tr && tr.querySelector('[data-k="' + k + '"]'); if (o) o.value = v; }
 function sbNhap(e) {
-  var t = e.target, i = +t.getAttribute('data-i'), k = t.getAttribute('data-k'), r = SB.ds[i]; if (!r || !k) return;
+  var t = e.target, i = +t.getAttribute('data-i'), k = t.getAttribute('data-k'), r = SB.ds[i]; if (!r || !k || k === 'them') return;
   if (k === 'combo' && e.type === 'input' && (!(+r.combo)) !== (!(+t.value)) && +t.value <= 9) {
     var gcb = giaDVChinh(r.dv), cotb = r.tra === 'ck' ? 'ck' : 'tm';
     if (gcb) { var vb = (+r[cotb] || 0) + (+r.combo ? gcb : -gcb); sbDatO(i, cotb, vb > 0 ? vb : ''); }
@@ -1805,6 +1836,7 @@ function sbNhap(e) {
 }
 function sbDoi(e) {
   var t = e.target, i = +t.getAttribute('data-i'), k = t.getAttribute('data-k'), r = SB.ds[i]; if (!r || !k) return;
+  if (k === 'them') { if (t.value) sbThemMon(i, t.value, 1); return; }
   if (k === 'dv' && r._dvCu === undefined) r._dvCu = r.dv;
   var dvCu = r._dvCu; delete r._dvCu;
   sbNhap(e);
@@ -1821,6 +1853,7 @@ function sbDoi(e) {
   sbTong();
 }
 function sbPhim(e) {
+  if (e.target.getAttribute('data-k') === 'them' && e.target.showPicker && !e.ctrlKey && !e.altKey && !e.metaKey && (/^(Arrow(Up|Down|Left|Right)|Home|End|PageUp|PageDown)$/.test(e.key) || (e.key.length === 1 && e.key !== ' '))) { e.preventDefault(); try { e.target.showPicker(); } catch (x) {} return; }
   if (e.key !== 'Enter' || e.shiftKey) return;
   var t = e.target; if (!t.getAttribute('data-k')) return;
   e.preventDefault();

@@ -1,0 +1,25 @@
+# Thu o "Dich vu them" cua so bang: luu dung cot, bot mon, ban phim. Khong cham so that. Chay: python3 kiem-thu/thu-dich-vu-them.py
+import os
+from playwright.sync_api import sync_playwright
+def la(t,d,x=''): print('ĐẠT' if d else 'SAI',t,'' if d else x)
+with sync_playwright() as p:
+    b=p.chromium.launch(); g=b.new_page(viewport={'width':1900,'height':900}); er=[]; g.on('pageerror',lambda e:er.append(str(e)))
+    g.route('**/*',lambda r:r.continue_() if r.request.url.startswith('file:') else r.abort())
+    g.add_init_script("localStorage.setItem('tt_nv','2');localStorage.setItem('tt_tv','1');localStorage.setItem('tt_ten','T');localStorage.setItem('tt_sdt','0900000000');")
+    g.goto('file://'+os.path.abspath('the/index.html')+'#/nhanvien/bang'); g.wait_for_timeout(400)
+    g.evaluate("window.GUI=[];soGoi=function(k,d,x){if(k==='POST'){GUI.push(JSON.parse(JSON.stringify(d)));setTimeout(function(){x(null,{ok:true,dong:3})},50)}};congDiemTuSo=function(a,b,x){x('')};GIA_LAM_THEM.gtm=50;GIA_LAM_THEM.dienxung=50;GIA_LAM_THEM.giachoi=100;GIA_LAM_THEM.dsh=100;SB.ds=[sbDongMoi()];sbVe()")
+    T='#sbd0 '; g.fill(T+'[data-k=ten]','Khách thử')
+    for k in ('gtm','dienxung','giachoi','giachoi','dsh'): g.select_option(T+'[data-k=them]',k)
+    g.select_option(T+'[data-k=dv]','Bấm huyệt toàn thân')
+    la('5 lần làm thêm và toàn thân ra 700',g.input_value(T+'[data-k=tm]')=='700',g.input_value(T+'[data-k=tm]'))
+    la('Có 4 nút món đã chọn',g.locator(T+'.sbmon button').count()==4)
+    g.click(T+'.sbmon button:has-text("Giác hơi")'); la('Bớt 1 giác hơi còn 600',g.input_value(T+'[data-k=tm]')=='600',g.input_value(T+'[data-k=tm]'))
+    la('Đang ghi trong dòng thì chưa lưu',g.evaluate('GUI.length')==0,g.evaluate('GUI.length'))
+    la('Con trỏ về ô Dịch vụ thêm',g.evaluate("document.activeElement.getAttribute('data-k')")=='them')
+    for k in ('ArrowDown','ArrowUp','g'): g.keyboard.press(k); g.keyboard.press('Escape')
+    la('Phím mũi tên, chữ cái không cộng nhầm',g.input_value(T+'[data-k=tm]')=='600',g.input_value(T+'[data-k=tm]'))
+    g.click('#tieude' if False else '#sbngay'); g.wait_for_timeout(200)
+    d=g.evaluate('GUI')
+    la('Rời dòng thì lưu đúng 1 lần',len(d)==1,len(d))
+    la('Lưu đúng từng cột cũ',{k:d[0].get(k) for k in('gtm','dienxung','giachoi','dsh','combo','dichvu','tm','ck')}=={'gtm':1,'dienxung':1,'giachoi':1,'dsh':1,'combo':0,'dichvu':1,'tm':600,'ck':0},d)
+    la('Tự thêm dòng mới',g.evaluate('SB.ds.length')==2); la('Trang không báo lỗi',not er,er)
