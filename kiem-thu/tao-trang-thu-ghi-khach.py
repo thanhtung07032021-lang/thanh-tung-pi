@@ -1,0 +1,50 @@
+# Tạo trang nghe thử "Nói để ghi khách" từ the/: sổ giả trong máy, không ghi vào Google Sheet thật, không gửi thư.
+# Chạy từ gốc kho: python3 kiem-thu/tao-trang-thu-ghi-khach.py <thư mục ra>
+import sys, os, re
+ra = sys.argv[1]; os.makedirs(ra, exist_ok=True)
+s = open('the/index.html', encoding='utf8').read()
+def r(t, a, b, n=1):
+    assert t.count(a) == n, (t.count(a), a[:60]); return t.replace(a, b)
+GIA = '''<meta name="robots" content="noindex,nofollow">
+<script>
+/* TRANG NGHE THU: bo nho rieng trong RAM, mang gia, so khach gia. Khong gi toi Google Sheet hay may chu that. */
+(function () {
+  var kho = { tt_tv: '1', tt_nv: '1', tt_ten: 'Máy quầy', tt_email: 'thu@thu', tt_xacnhan: '1' }, ls = { getItem: function (k) { return k in kho ? kho[k] : null; }, setItem: function (k, v) { kho[k] = String(v); }, removeItem: function (k) { delete kho[k]; }, clear: function () { kho = {}; } };
+  Object.defineProperty(window, 'localStorage', { value: ls, configurable: false });
+  function Gia() { this.status = 0; this.responseText = ''; }
+  Gia.prototype = { open: function () {}, setRequestHeader: function () {}, abort: function () {}, send: function () { var x = this; setTimeout(function () { if (x.onerror) x.onerror(); }, 300); } };
+  window.XMLHttpRequest = Gia; window.fetch = function () { return Promise.reject(new Error('trang thu')); };
+  if (navigator.sendBeacon) navigator.sendBeacon = function () { return false; };
+  if (!location.hash) location.hash = '#/nhanvien/noi';
+})();
+</script>
+'''
+SO_GIA = '''
+/* Trang thu: so khach gia trong may, gia lam them mac dinh, ten ky thuat vien mau */
+GIA_LAM_THEM = { giachoi: 100, dsh: 100, dienxung: 50, gtm: 50 };
+var _soGia = [{ dong: 3, ten: 'Khách mẫu 1', nv: 'Sinh', tm: 300, ck: '', ghichu: 'Bấm huyệt toàn thân' }, { dong: 4, ten: 'Khách mẫu 2', nv: 'Hiển', tm: 300, ck: '', ghichu: 'Bấm huyệt toàn thân' }];
+soGoi = function (kieu, du, xong) {
+  setTimeout(function () {
+    var tr = String(du.ngay).slice(8, 10) + '.' + String(du.ngay).slice(5, 7);
+    if (kieu === 'POST') { var o = {}; for (var k in du) o[k] = du[k]; o.dong = _soGia.length + 3; _soGia.push(o); }
+    xong(null, { ok: true, trang: tr, dong: _soGia.length + 2, ds: _soGia.slice() });
+  }, 500);
+};
+taiTenNV = function () { apTenNV(['Hiển', 'Sinh', 'Đạt', 'Huy', 'Tùng']); };
+kiemNV = function (cb) { if (cb) cb(1); };
+chuaXacNhan = function () { return false; };
+congDiemTuSo = function (du, nv, xong) { xong('Trang thử nên không cộng điểm.'); };
+veTrang();
+vuaChuTab();'''
+s = re.sub(r'<link rel="manifest"[^>]*>', '', s)
+s = s.replace("'anh/", "'../the/anh/").replace('"anh/', '"../the/anh/')
+for f in ['qrcode.js', 'giong-noi.js', 'ghi-khach-noi.js']:
+    s = r(s, '<script src="' + f + '"></script>', '<script src="../the/' + f + '"></script>') if f != 'ghi-khach-noi.js' else r(s, '<script src="' + f + '"></script>', '<script src="ghi-khach-noi.js"></script>')
+s = s.replace('<script src="jsQR.js"></script>', '<script src="../the/jsQR.js"></script>')
+i = s.index('<head>') + 6; s = s[:i] + '\n' + GIA + s[i:]
+s = r(s, '<div id="noidung"></div>', '<p id="baothu" style="margin:0;padding:12px 16px;background:#FFF1CC;color:#4A3500;font-weight:700">Trang nghe thử. Không ghi gì vào sổ khách thật, không gửi thư.</p>\n<div id="noidung"></div>')
+s = r(s, '\nveTrang();\nvuaChuTab();', SO_GIA)
+g = open('the/ghi-khach-noi.js', encoding='utf8').read()
+g = r(g, "'Đã ghi ' + ten + ' vào sổ ngày '", "'Thử thành công, không ghi vào sổ thật. Ở bản thật, em sẽ nói: Đã ghi ' + ten + ' vào sổ ngày '")
+open(ra + '/index.html', 'w', encoding='utf8').write(s); open(ra + '/ghi-khach-noi.js', 'w', encoding='utf8').write(g)
+print('ok', ra)

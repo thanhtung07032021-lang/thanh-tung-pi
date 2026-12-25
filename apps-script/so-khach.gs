@@ -1,8 +1,9 @@
 /**
- * Sổ khách Thanh Tùng (bản 3.6) - nhận dữ liệu từ Màn hình nhân viên (app và web), ghi vào Google Sheet sổ khách.
+ * Sổ khách Thanh Tùng (bản 3.8) - nhận dữ liệu từ Màn hình nhân viên (app và web), ghi vào Google Sheet sổ khách.
  * Chỉ nhận khi người gửi là nhân viên đã xác nhận email hoặc chủ cơ sở (kiểm bằng Firebase).
  * Mọi yêu cầu đi bằng POST, mã đăng nhập nằm trong nội dung, không nằm trong địa chỉ web.
  * lenh: 'doc' đọc sổ một ngày; 'xoa' xóa một dòng; không có lenh là ghi mới hoặc sửa dòng (có dong).
+ * Bản 3.8: dòng ghi mới có bao = 1 (từ trang Nói để ghi khách) thì gửi một thư báo vào Gmail của chủ (người chạy Apps Script).
  * Mỗi tháng một file: tháng mới chưa có file thì tự chép từ file tháng 12/2026 và xóa dữ liệu cũ.
  *
  * Bản chép lưu trong kho. Bản đang chạy nằm trong dự án Apps Script "So khach Thanh Tung ban 3.6" trên Drive của chủ cơ sở.
@@ -79,6 +80,31 @@ function docNgay(sh) {
   return ds;
 }
 
+/* Bản 3.8: thư báo khách mới cho chủ. Gửi lỗi thì bỏ qua, sổ vẫn ghi xong. Gmail thường cho gửi 100 thư mỗi ngày. */
+function baoChu(t, hang, ds, nguoi, luc) {
+  try {
+    var o = {}; COT.forEach(function (c, i) { o[c] = hang[i]; });
+    var tien = (+o.tm || 0) + (+o.ck || 0), tm = 0, ck = 0, cua = 0;
+    ds.forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; if (String(r.nv).trim() === String(o.nv).trim()) cua++; });
+    var them = [['giachoi', 'giác hơi'], ['dsh', 'điện sinh học'], ['dienxung', 'điện xung'], ['gtm', 'chạy giãn tĩnh mạch']]
+      .filter(function (x) { return +o[x[0]]; }).map(function (x) { return x[1] + (+o[x[0]] > 1 ? ' ' + o[x[0]] + ' lần' : ''); });
+    var ten = String(o.ten).replace(/^'/, ''), dv = String(o.ghichu || '').replace(/^'/, '');
+    var tieuDe = 'Sổ khách ' + t.ten + ': ' + ten + ', ' + (o.nv || 'không ghi người làm') + ' làm, ' + tien + ' nghìn';
+    var tho = [
+      'Khách mới vừa ghi vào sổ ngày ' + t.ten + ', lúc ' + luc + '.', '',
+      'Khách: ' + ten,
+      'Dịch vụ: ' + (dv || 'không ghi') + (them.length ? ', làm thêm ' + them.join(', ') : '') + (+o.combo ? ', khách combo' : ''),
+      'Người làm: ' + (o.nv || 'không ghi'),
+      'Tiền: ' + tien + ' nghìn' + (+o.ck && +o.tm ? ' (tiền mặt ' + o.tm + ', chuyển khoản ' + o.ck + ')' : +o.ck ? ', chuyển khoản' : tien ? ', tiền mặt' : ''),
+      'Ghi bởi tài khoản: ' + nguoi, '',
+      'Cả ngày đến giờ: ' + ds.length + ' khách, tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn.',
+      'Khách của ' + (o.nv || 'người này') + ' hôm nay: ' + cua + '.', '',
+      'Sổ ngày ' + t.ten + ': ' + t.ss.getUrl() + '#gid=' + t.sh.getSheetId()
+    ].join('\n');
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), tieuDe, tho, { name: 'Sổ khách Thanh Tùng' });
+  } catch (e) {}
+}
+
 function doGet(e) {
   return traVe({ ok: false, loi: 'Bạn cập nhật app hoặc tải lại trang web để dùng sổ bản mới.' });
 }
@@ -131,7 +157,9 @@ function doPost(e) {
     var o2 = sh.getRange(dong, 2), luc = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm'), cu = d.dong ? o2.getNote() : '';
     o2.setNote((cu ? cu + '\n' : '') + (d.dong ? 'Sửa bởi ' : 'Ghi bởi ') + nguoi + ' lúc ' + luc);
     SpreadsheetApp.flush();
-    return traVe({ ok: true, dong: dong, trang: t.ten, ds: docNgay(sh) });
+    var dsMoi = docNgay(sh);
+    if (!d.dong && +d.bao === 1) baoChu(t, hang, dsMoi, nguoi, luc);
+    return traVe({ ok: true, dong: dong, trang: t.ten, ds: dsMoi });
   } catch (err) {
     return traVe({ ok: false, loi: String(err.message || err) });
   } finally { try { lock.releaseLock(); } catch (e2) {} }
