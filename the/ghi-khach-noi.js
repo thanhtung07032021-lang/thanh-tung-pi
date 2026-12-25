@@ -289,7 +289,7 @@ GK.thang = function () {
     THANG = { ten: ten, tong: tong, tien: tien, cac: cac, loi: loi };
     ST.dang = false; ST.buoc = ST.buoc === 'ktv' ? 'khach' : ST.buoc;
     ST.cau = 'Tháng ' + (nay.getMonth() + 1) + ', ' + ten + ' đã làm ' + tong + ' khách trong ' + cac.length + ' ngày' + (nhat ? ', nhiều nhất ' + nhat[1] + ' khách ngày ' + +nhat[0].slice(8) + '/' + +nhat[0].slice(5, 7) : '') +
-      (tong && cac.length ? ', trung bình ' + (Math.round(tong / cac.length * 10) / 10) + ' khách một ngày làm' : '') + '.' + (laQL() ? ' Tiền khách của ' + ten + ' tháng này ' + tien + ' nghìn.' : '') +
+      (tong && cac.length ? ', trung bình ' + String(Math.round(tong / cac.length * 10) / 10).replace('.', ',') + ' khách một ngày làm' : '') + '.' + (laQL() ? ' Tiền khách của ' + ten + ' tháng này ' + tien + ' nghìn.' : '') +
       (loi ? ' Có ' + loi + ' ngày em chưa đọc được sổ.' : '') + ' Danh sách từng ngày ở bên dưới.';
     ve();
   }
