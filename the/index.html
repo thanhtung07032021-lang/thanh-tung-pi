@@ -747,6 +747,8 @@ function trangTaiKhoan(che) {
   var tv = docTV(), s;
   if (tv && che !== 'sua' && che !== 'xoa') {
     var ma = maTV(tv.sdt), email = localStorage.getItem('tt_email') || '';
+    if (quyenNV()) s = trangTKNV(tv, email);
+    else {
     s = thanhTren('Thẻ thành viên');
     s += '<div id="nutnv0" class="' + (quyenNV() ? 'ganday' : 'an') + '">' + nutVaoNV() + '</div>';
     s += '<div class="thetv"><div class="dauthe"><img src="anh/logo.png" alt=""><div><p class="tencs">XOA BÓP BẤM HUYỆT THANH TÙNG</p><div class="ten" style="margin:0">Thẻ của ' + esc(tv.ten) + '</div></div></div><div style="height:10px"></div><p class="ma">Mã thành viên: <b>' + ma + '</b></p><p class="ma">Số điện thoại: ' + esc(tv.sdt) + '</p>' + (email ? '<p class="ma">Email: ' + esc(email) + '</p>' : '') +
@@ -756,6 +758,7 @@ function trangTaiKhoan(che) {
     s += '<section class="the phieu diemlon" id="diem" aria-live="polite"></section>';
     s += '<section class="the phieu" id="phieu"></section>';
     s += '<section class="the phieu" id="lichsu"></section>';
+    }
     s += '<div class="ganday"><a class="nut phu" href="#/thongbao">Thông báo: lịch hẹn và ưu đãi</a></div>';
     s += '<div class="ganday"><a class="nut phu" href="#/taikhoan/sua">Sửa thông tin</a><button class="nut do" type="button" onclick="dangXuat()">Đăng xuất</button><a class="nut do" href="#/taikhoan/xoa">Xóa tài khoản</a></div>';
   } else if (tv && che === 'xoa') {
@@ -1029,6 +1032,13 @@ function kiemLaiXacNhan() {
 }
 function baoMayNV(q) { if (coApp('laNhanVien')) try { ThanhTungApp.laNhanVien(!!q); } catch (e) {} }
 function laChuMay() { return _uid === CHU_UID; }
+/* Phân quyền (26/12/2026): Quản trị (quản lý) làm được tất cả. Nhân viên bị hạn chế một số quyền. Khách (thành viên) chỉ xem quyền lợi của mình.
+   Tài khoản nhân viên và quản lý không dùng thẻ tích điểm, nên trang Tài khoản không hiện điểm, phiếu và lịch sử điểm. */
+function trangTKNV(tv, email) {
+  return thanhTren('Tài khoản nhân viên') + '<div id="nutnv0" class="ganday" data-nv="1">' + nutVaoNV() + '</div>' +
+    '<section class="the"><h2>' + esc(tv.ten) + '</h2>' + (email ? '<p>Email: ' + esc(email) + '</p>' : '') +
+    '<p>Tài khoản nhân viên và quản lý không dùng thẻ tích điểm, nên không hiện điểm. Khách vẫn xem điểm trong tài khoản của khách.</p></section>' + khoiMoiDK(false);
+}
 function tenQuyen(q) { return q === 2 ? (laChuMay() ? 'Chủ cơ sở, quyền quản trị' : 'Quản trị') : q === 1 ? 'Nhân viên' : 'Khách'; }
 function nutVaoNV() { var q = quyenNV(); return '<p>Quyền của tài khoản này: ' + tenQuyen(q) + '.</p><a class="nut chinh" href="#/nhanvien">' + (q === 2 ? 'Trang quản trị: nhân viên, khách, sổ, lịch hẹn' : 'Màn hình nhân viên, quản lý khách') + '</a>'; }
 function quyenNV() { try { return parseInt(localStorage.getItem('tt_nv') || '0', 10); } catch (e) { return 0; } }
@@ -2283,7 +2293,7 @@ function veTrang() {
   if (document.getElementById('phieu')) taiPhieu();
   if (document.getElementById('diem')) taiDiem();
   if (duong[0] === 'nhanvien') sauVeNhanVien(duong[1]);
-  if (duong[0] === 'taikhoan' && docTV() && !duong[1]) kiemNV(function (q) { var c = document.getElementById('nutnv0'); if (c) { c.className = q ? 'ganday' : 'an'; c.innerHTML = q ? nutVaoNV() : ''; } });
+  if (duong[0] === 'taikhoan' && docTV() && !duong[1]) kiemNV(function (q) { var c = document.getElementById('nutnv0'); if ((q && document.getElementById('diem')) || (!q && c && c.getAttribute('data-nv'))) return veTrang(); if (c) { c.className = q ? 'ganday' : 'an'; c.innerHTML = q ? nutVaoNV() : ''; } });
   if (duong[0] === 'thongbao') { setTimeout(danhDauDaDoc, 1500); taiUuDai(function (ok) { var u = document.getElementById('uudai'); if (ok && u) u.innerHTML = htmlUuDai(); });
     khoiPhucLich(function (them) { if (them && location.hash === '#/thongbao') veTrang(); else taiTrangThaiLich(capNhatTTTrang); }); }
   if (doiTrang) { window.scrollTo(0, 0); var h = document.getElementById('tieude'); if (h) h.focus(); }

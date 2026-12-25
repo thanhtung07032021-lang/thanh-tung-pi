@@ -120,6 +120,8 @@ function dvSo(id) {
   for (var i = 0; i < ds.length; i++) if (ds[i][0] === id) return ds[i];
   return null;
 }
+/* Quản lý (Chủ, Quản trị) làm được tất cả. Nhân viên: không đổi số tiền khác bảng giá, không xem tiền và số khách của cả cơ sở. */
+function laQL() { try { return quyenNV() >= 2; } catch (e) { return false; } }
 function giaThem(k) { try { return +GIA_LAM_THEM[k] || 0; } catch (e) { return 0; } }
 function moi(ktv) { return { buoc: ktv ? 'khach' : 'ktv', ktv: ktv || '', k: moiKhach(), cau: '', nghe: '', dang: false, xongHet: false }; }
 function moiKhach() { return { ten: '', chinh: '', them: {}, nha: false, combo: false, tra: '', tien: null, ck: null, sdt: '', dvNha: '' }; }
@@ -136,6 +138,10 @@ function tinh(k) {
 function moTaDV(k) {
   var t = tinh(k), them = THU_THEM.filter(function (x) { return k.them[x]; }).map(function (x) { return TEN_THEM[x] + (k.them[x] > 1 ? ' ' + k.them[x] + ' lần' : ''); });
   return t.ten + (k.dvNha ? ' (' + k.dvNha + ')' : '') + (them.length ? ', làm thêm ' + them.join(', ') : '');
+}
+function tongCoSo() {
+  var tm = 0, ck = 0; (SOHN || []).forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; });
+  return 'Cả cơ sở hôm nay ' + (SOHN || []).length + ' khách, tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn.';
 }
 function demKhach(ten) { return (SOHN || []).filter(function (r) { return String(r.nv || '').trim() === ten; }).length; }
 function tomTat() {
@@ -165,7 +171,7 @@ function hoi(b) {
   if (b === 'tiep') return 'Anh còn khách nào nữa không? Còn thì nói luôn tên khách và dịch vụ. Hết thì nói "hết rồi".';
   return '';
 }
-function dat(b, dau) { ST.buoc = b; ST.cau = (dau ? dau + ' ' : '') + hoi(b); ve(); }
+function dat(b, dau) { ST.buoc = b; dau = String(dau || '').trim(); ST.cau = (dau ? dau + ' ' : '') + hoi(b); ve(); }
 function tiep(dau) { dat(buocKe(), dau); }
 /* Gộp câu mới vào khách đang ghi. Chỉ đổi phần câu mới có nói tới. */
 function ghep(r, b) {
@@ -184,7 +190,7 @@ function ghep(r, b) {
   if (r.tra) k.tra = r.tra;
   if (r.sdt) k.sdt = r.sdt;
   if (b === 'ck' && r.tien != null) k.ck = r.tien;
-  else if (r.tien != null && b !== 'ck') k.tien = r.tien;
+  else if (r.tien != null && b !== 'ck') { if (laQL()) k.tien = r.tien; else ST.bao = 'Chỉ quản lý được đổi số tiền khác bảng giá. Em ghi theo bảng giá.'; }
   return true;
 }
 GK.nhan = function (t) {
@@ -195,7 +201,7 @@ GK.nhan = function (t) {
   if (l === 'huy') { ST.k = moiKhach(); return dat('khach', 'Em đã bỏ khách đang ghi, chưa ghi gì vào sổ.'); }
   if (l === 'doclai') return dat(b);
   if (l === 'doiktv') { ST = moi(''); return dat('ktv'); }
-  if (l === 'dem' && ST.ktv) return dat(b === 'ktv' ? 'khach' : b, 'Hôm nay ' + ST.ktv + ' đã ghi ' + demKhach(ST.ktv) + ' khách trong sổ, cả cơ sở ' + (SOHN || []).length + ' khách.');
+  if (l === 'dem' && ST.ktv) return dat(b === 'ktv' ? 'khach' : b, 'Hôm nay ' + ST.ktv + ' đã ghi ' + demKhach(ST.ktv) + ' khách trong sổ.' + (laQL() ? ' ' + tongCoSo() : ''));
   if (b === 'ktv') {
     var n = P.timKTV(t + ' làm', dsKTV()) || dsKTV().filter(function (x) { return x.toLowerCase() === t.toLowerCase().replace(/^(dạ|em|anh|chị|tôi)( là)? /, ''); })[0];
     if (!n) { ST.cau = 'Em chưa nghe ra tên người làm. ' + hoi('ktv'); return ve(); }
@@ -219,7 +225,8 @@ GK.nhan = function (t) {
   if (b === 'ck' && r.tien == null) { ST.cau = 'Em chưa nghe ra số tiền. ' + hoi('ck'); return ve(); }
   if (b === 'tomtat' && r.ten && !/tên/.test(r.goc.toLowerCase())) r.ten = '';
   if (!ghep(r, b === 'khach' && ST.k.ten ? 'tomtat' : b)) { ST.cau = 'Em chưa nghe ra tên khách. ' + hoi('ten'); return ve(); }
-  tiep(b === 'tomtat' ? 'Em đã sửa.' : '');
+  var bao = ST.bao || ''; ST.bao = '';
+  tiep((b === 'tomtat' ? 'Em đã sửa. ' : '') + bao);
 };
 function chonKTV(n) {
   ST.ktv = n; try { localStorage.setItem('tt_gk_ktv', n); } catch (e) {}
@@ -245,7 +252,7 @@ GK.ghi = function () {
     SOHN = kq.ds || SOHN;
     function xong(them) {
       ST.dang = false; var ten = k.ten; ST.k = moiKhach();
-      dat('tiep', 'Đã ghi ' + ten + ' vào sổ ngày ' + kq.trang + '. ' + (them ? them + ' ' : '') + 'Hôm nay ' + ST.ktv + ' đã làm ' + demKhach(ST.ktv) + ' khách.');
+      dat('tiep', 'Đã ghi ' + ten + ' vào sổ ngày ' + kq.trang + '. ' + (them ? them + ' ' : '') + 'Hôm nay ' + ST.ktv + ' đã làm ' + demKhach(ST.ktv) + ' khách.' + (laQL() ? ' ' + tongCoSo() : ''));
     }
     if (typeof congDiemTuSo === 'function' && du.sdt) congDiemTuSo(du, du.nv, xong); else xong('');
   });
@@ -311,7 +318,7 @@ function khung() {
   s += '<section class="the"><h2>Cần giúp</h2>' + nut('Nghe lại câu hỏi', 'GK.docLai()') + (ST.ktv ? nut('Đổi người làm, đang là ' + ST.ktv, 'GK.doiKTV()') : '') +
     ((coApp1('doc') ? !mayTB() : window.speechSynthesis) ? nut(DOC ? 'Tắt giọng đọc' : 'Bật giọng đọc', 'GK.batDoc()') : '') +
     '<a class="nut phu" href="#/nhanvien/so">Xem sổ khách hôm nay</a>' +
-    '<p>Lời nói do dịch vụ nhận giọng nói của máy đổi thành chữ. App không lưu âm thanh. Giá tính theo bảng giá của cơ sở.</p></section>';
+    '<p>' + (laQL() ? 'Quyền quản lý: được đổi số tiền khác bảng giá và xem tổng cả cơ sở.' : 'Quyền nhân viên: ghi theo bảng giá, chỉ xem số khách của mình. Cần đổi số tiền thì nhờ quản lý.') + '</p><p>Lời nói do dịch vụ nhận giọng nói của máy đổi thành chữ. App không lưu âm thanh. Giá tính theo bảng giá của cơ sở.</p></section>';
   return s;
 }
 function ve() {
