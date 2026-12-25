@@ -1537,7 +1537,7 @@ function trangSoKhach() {
   s += '<label for="sodvchinh">Dịch vụ chính, giá</label><select id="sodvchinh" onchange="chonDVChinh()"><option value="">Không làm dịch vụ chính</option>' + sbDichVu().map(function (d) { return '<option value="' + esc(d[0]) + '">' + esc(d[0] + ', ' + d[1] + ' nghìn') + '</option>'; }).join('') + '</select>';
   s += '<fieldset style="border:0;padding:0;margin:14px 0 0"><legend style="font-weight:700">Dịch vụ làm thêm, bấm cộng hoặc trừ số lần</legend>' + SO_DV_THEM.map(function (d) { return '<div class="demdv"><span class="ten" id="sodvt_' + d[0] + '">' + d[1] + '</span><button type="button" aria-label="Bớt 1 ' + d[1] + '" onclick="demDV(\'' + d[0] + '\', -1)">−</button><output id="sodv_' + d[0] + '" aria-live="polite" data-so="0">0</output><button type="button" aria-label="Thêm 1 ' + d[1] + '" onclick="demDV(\'' + d[0] + '\', 1)">+</button></div>'; }).join('') + '</fieldset>';
   s += oChonNguoi('sonv', 'Kỹ thuật viên làm');
-  s += oNhap('sotientra', 'Số tiền khách trả, tính bằng nghìn đồng', 'number', 'inputmode="numeric" min="0" oninput="tienSo()"', 'Ví dụ: 300');
+  s += oNhap('sotientra', 'Số tiền khách trả, tính bằng nghìn đồng', 'number', 'inputmode="numeric" min="0" oninput="this.dataset.tay=this.value;tienSo()"', 'Ví dụ: 300');
   s += '<label for="sotra">Khách trả bằng</label><select id="sotra" onchange="doiTraSo()"><option value="tm">Tiền mặt</option><option value="ck">Chuyển khoản</option><option value="hai">Cả hai: một phần tiền mặt, một phần chuyển khoản</option></select>';
   s += '<div id="sohai" class="an">' + oNhap('sock', 'Trong đó chuyển khoản bao nhiêu, tính bằng nghìn đồng', 'number', 'inputmode="numeric" min="0" oninput="tienSo()"', 'Ví dụ: 200') + '</div>';
   s += '<p id="sotien" role="status" aria-live="polite" style="font-weight:700;margin:10px 0 0">Chưa có tiền.</p>';
@@ -1546,10 +1546,10 @@ function trangSoKhach() {
   return s;
 }
 function chonDVChinh() {
-  var v = document.getElementById('sodvchinh').value, gia = 0; sbDichVu().forEach(function (d) { if (d[0] === v) gia = d[1]; });
-  var o = oTienSo();
-  if (v && gia && !(+o.value) && !layDV('combo')) o.value = gia;
-  tienSo();
+  var c = document.getElementById('sodvchinh'), v = c.value, o = oTienSo(), so = +o.value || 0;
+  var m = tienDoiDV(so, c.dataset.cu || '', v, layDV('combo') > 0, layDV, !!o.dataset.tay);
+  if (m !== null) o.value = m || '';
+  c.dataset.cu = v; tienSo();
 }
 /* Bản 3.7: chỉ một ô tiền. Cách trả quyết định ghi vào cột Tiền mặt hay Chuyển khoản; "Cả hai" thì nhập phần chuyển khoản, còn lại là tiền mặt. */
 function oTienSo() { return document.getElementById('sotientra'); }
@@ -1577,7 +1577,7 @@ function tienSo(dau) {
   o.textContent = (dau ? dau + ' ' : '') + (!c.tong ? 'Chưa có tiền.' : c.loi ? c.loi : tra === 'hai' ? 'Khách trả ' + docTien(c.tong) + ': tiền mặt ' + docTien(c.tm) + ', chuyển khoản ' + docTien(c.ck) + '.' : 'Khách trả ' + docTien(c.tong) + ' bằng ' + (tra === 'ck' ? 'chuyển khoản' : 'tiền mặt') + '.');
 }
 function congTienThem(k, d) { var g = GIA_LAM_THEM[k] || 0; if (!g || !d) return; var o = oTienSo(); if (!o) return; var v = (+o.value || 0) + d * g; o.value = v > 0 ? v : ''; }
-function datDVChinh(v) { var o = document.getElementById('sodvchinh'); if (!o) return; if (v && ![].some.call(o.options, function (x) { return x.value === v; })) { var n = document.createElement('option'); n.value = v; n.textContent = v; o.appendChild(n); } o.value = v || ''; }
+function datDVChinh(v) { var o = document.getElementById('sodvchinh'); if (!o) return; if (v && ![].some.call(o.options, function (x) { return x.value === v; })) { var n = document.createElement('option'); n.value = v; n.textContent = v; o.appendChild(n); } o.value = v || ''; o.dataset.cu = o.value; var t = oTienSo(); if (t) delete t.dataset.tay; }
 function datDV(id, n) { var o = document.getElementById('sodv_' + id); if (!o) return; n = Math.max(0, Math.min(9, n | 0)); o.dataset.so = n; o.textContent = n; }
 function layDV(id) { var o = document.getElementById('sodv_' + id); return o ? (+o.dataset.so || 0) : 0; }
 function demDV(id, d) { var cu = layDV(id); datDV(id, cu + d); congTienThem(id, layDV(id) - cu);
@@ -1698,6 +1698,13 @@ function congDiemTuSo(du, nv, xong) {
 /* ===== Sổ khách dạng bảng (bản 3.7): giống file Excel, cho nhân viên dùng trên máy tính ===== */
 var SB = { ds: [], ngay: '', dang: {}, xoaCho: -1, hen: null };
 var SB_COT = ['ten', 'dv'].concat(SO_DV_THEM.map(function (d) { return d[0]; })).concat(['nv', 'tra', 'tm', 'ck', 'sdt', 'ghichu']);
+/* Tính lại tiền khi đổi dịch vụ chính, dù làm thêm được ghi trước hay sau. Tiền gõ tay (khác số app tự tính) thì giữ nguyên, trả về null. */
+function tienDoiDV(tien, dvCu, dvMoi, combo, dem, tay) {
+  var them = 0; Object.keys(GIA_LAM_THEM).forEach(function (k) { var n = +dem(k) || 0; if (n > 0 && n <= 9) them += n * (GIA_LAM_THEM[k] || 0); });
+  var cu = (combo ? 0 : giaDVChinh(dvCu)) + them, moi = (combo ? 0 : giaDVChinh(dvMoi)) + them;
+  if (tien ? (tay || tien !== cu) : (!dvMoi || combo)) return null;
+  return moi;
+}
 function giaDVChinh(ten) { var g = 0; sbDichVu().forEach(function (d) { if (d[0] === ten) g = d[1]; }); return g; }
 function sbDichVu() {
   return DICH_VU.map(function (d) { return [d.ten, parseInt(String(d.gia).replace(/\D/g, ''), 10) / 1000 || 0]; })
@@ -1792,10 +1799,14 @@ function sbNhap(e) {
     var hl = function (x) { return x >= 0 && x <= 9 ? x : 0; }, dd = hl(moi) - hl(cu);
     if (dd) { var cot = r.tra === 'ck' ? 'ck' : 'tm', tien = (+r[cot] || 0) + dd * GIA_LAM_THEM[k]; sbDatO(i, cot, tien > 0 ? tien : ''); }
   }
+  if (k === 'dv' && e.type === 'input') r._dvCu = r.dv; /* trình duyệt báo input trước change, nên giữ lại dịch vụ cũ */
+  if ((k === 'tm' || k === 'ck') && e.type === 'input') r._tay = t.value !== '';
   r[k] = t.value; r._ban = 1; r.tt = 'Chưa lưu'; var c = document.getElementById('sbt' + i); if (c) c.textContent = r.tt;
 }
 function sbDoi(e) {
   var t = e.target, i = +t.getAttribute('data-i'), k = t.getAttribute('data-k'), r = SB.ds[i]; if (!r || !k) return;
+  if (k === 'dv' && r._dvCu === undefined) r._dvCu = r.dv;
+  var dvCu = r._dvCu; delete r._dvCu;
   sbNhap(e);
   if (k === 'nv') { try { localStorage.setItem('tt_nguoilam', t.value); } catch (x) {} }
   if (k === 'tra') {
@@ -1803,10 +1814,9 @@ function sbDoi(e) {
     sbDatO(i, den, c || ''); sbDatO(i, tu, '');
     if (c) sbBao('Dòng ' + (i + 1) + ': đã chuyển ' + c + ' nghìn sang cột ' + (den === 'ck' ? 'Chuyển khoản' : 'Tiền mặt') + '.');
   }
-  if (k === 'dv' && t.value) {
-    var gia = 0; sbDichVu().forEach(function (d) { if (d[0] === t.value) gia = d[1]; });
-    if (!(+r.tm) && !(+r.ck) && gia && !(+r.combo)) sbDatO(i, r.tra === 'ck' ? 'ck' : 'tm', gia);
-
+  if (k === 'dv' && !(+r.tm > 0 && +r.ck > 0)) {
+    var cotd = (+r.ck || (r.tra === 'ck' && !(+r.tm))) ? 'ck' : 'tm', tm2 = tienDoiDV(+r[cotd] || 0, dvCu, t.value, +r.combo > 0, function (x) { return r[x]; }, r._tay);
+    if (tm2 !== null) { sbDatO(i, cotd, tm2 || ''); if (tm2) sbBao('Dòng ' + (i + 1) + ': ' + (cotd === 'ck' ? 'chuyển khoản ' : 'tiền mặt ') + tm2 + ' nghìn.'); }
   }
   sbTong();
 }
