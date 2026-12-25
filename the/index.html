@@ -115,6 +115,15 @@
   table.bangso td .nut.do { font-size:14px; white-space:nowrap; width:auto; }
   table.bangso td.tt { font-size:13px; min-width:90px; }
   table.bangso tr.loi td { background:#FDECEA; }
+  /* Máy tính dùng chuột: nút chức năng và tên cột đậm, to hơn; ô tên khách rộng hơn. Điện thoại không đổi */
+  @media (min-width: 700px) and (pointer: fine) {
+    body.rong .nvtab .nut { font-size:20px; font-weight:800; min-height:52px; display:flex; align-items:center; justify-content:center; }
+    table.bangso select[data-k="tra"] { min-width:125px; }
+    table.bangso { min-width:1420px; }
+    table.bangso thead th { font-size:16px; font-weight:800; color:#12392E; padding:8px 5px; }
+    table.bangso thead th:nth-child(2) { font-size:19px; min-width:260px; }
+    table.bangso input[data-k="ten"] { width:100%; min-width:260px !important; min-height:44px; font-size:18px; font-weight:700; }
+  }
   .demdv { display:flex; align-items:center; gap:10px; margin:8px 0; }
   .demdv .ten { flex:1; }
   .demdv button { width:52px; min-height:48px; font-size:24px; font-weight:700; border:2px solid #C9D3CD; border-radius:12px; background:#fff; }
