@@ -22,13 +22,15 @@ GIA = '''<meta name="robots" content="noindex,nofollow">
 SO_GIA = '''
 /* Trang thu: so khach gia trong may, gia lam them mac dinh, ten ky thuat vien mau */
 GIA_LAM_THEM = { giachoi: 100, dsh: 100, dienxung: 50, gtm: 50 };
-var _soGia = [{ dong: 3, ten: 'Khách mẫu 1', nv: 'Sinh', tm: 300, ck: '', ghichu: 'Bấm huyệt toàn thân' }, { dong: 4, ten: 'Khách mẫu 2', nv: 'Hiển', tm: 300, ck: '', ghichu: 'Bấm huyệt toàn thân' }];
+var _soGia = [{ dong: 3, ten: 'Khách mẫu 1', nv: 'Sinh', tm: 300, ck: '', ghichu: 'Bấm huyệt toàn thân' }, { dong: 4, ten: 'Khách mẫu 2', nv: 'Huy', tm: 300, ck: '', ghichu: 'Bấm huyệt toàn thân' }, { dong: 5, ten: 'Khách mẫu 3', nv: 'Huy', tm: 250, ck: '', ghichu: 'Hỗ trợ điều trị đau cổ vai gáy' }, { dong: 6, ten: 'Khách mẫu 4', nv: 'Huy', tm: '', ck: 300, ghichu: 'Bấm huyệt toàn thân' }];
+/* Ngày cũ trong tháng: sổ mẫu sinh sẵn, mỗi ngày vài khách cho mỗi người */
+function _soCu(iso) { var d = +iso.slice(8, 10), ds = [], nv = ['Hiển', 'Sinh', 'Đạt', 'Huy', 'Tùng']; nv.forEach(function (n, i) { for (var k = 0; k < (d * (i + 3)) % 4; k++) ds.push({ ten: 'Khách mẫu ' + d + '-' + i + '-' + k, nv: n, tm: 300, ck: '', ghichu: 'Bấm huyệt toàn thân' }); }); return ds; }
 soGoi = function (kieu, du, xong) {
   setTimeout(function () {
     var tr = String(du.ngay).slice(8, 10) + '.' + String(du.ngay).slice(5, 7);
     if (kieu === 'POST') { var o = {}; for (var k in du) o[k] = du[k]; o.dong = _soGia.length + 3; _soGia.push(o); }
-    xong(null, { ok: true, trang: tr, dong: _soGia.length + 2, ds: _soGia.slice() });
-  }, 500);
+    var homNay = du.ngay === ngayISO(); xong(null, { ok: true, trang: tr, dong: _soGia.length + 2, ds: homNay ? _soGia.slice() : _soCu(du.ngay) });
+  }, 150);
 };
 taiTenNV = function () { apTenNV(['Hiển', 'Sinh', 'Đạt', 'Huy', 'Tùng']); };
 kiemNV = function (cb) { var q = +localStorage.getItem('tt_nv') || 0; if (cb) cb(q); };

@@ -83,7 +83,8 @@ GKH.timTen = function (t, dangHoi) {
 };
 GKH.lenh = function (t) {
   var s = sach(t).replace(/ , /g, ' ').trim();
-  if (/(bao nhiêu|mấy) (khách|người|ca)/.test(s)) return 'dem';
+  if (/thành quả|tháng này|cả tháng|trong tháng|năng lực/.test(s)) return 'thang';
+  if (/(bao nhiêu|mấy) (khách|người|ca|lượt)|bảng hôm nay|các bạn/.test(s)) return 'dem';
   if (/^(?:dạ |vâng )?(?:hết rồi|hết|xong rồi|không còn|hết khách|thôi|nghỉ|xong hết rồi|không còn ai|không còn khách nào)(?: rồi| nữa| ạ| nha)*$/.test(s)) return 'het';
   if (/^(?:dạ |vâng )?(?:còn|còn khách|có|còn nữa|ghi tiếp|tiếp|khách nữa|ghi khách khác|khách khác)(?: nữa| ạ| nha)*$/.test(s)) return 'tiep';
   if (/^(?:dạ |vâng )?(đổi người làm|đổi kỹ thuật viên|đổi tên người làm|người khác ghi)$/.test(s)) return 'doiktv';
@@ -143,6 +144,13 @@ function tongCoSo() {
   var tm = 0, ck = 0; (SOHN || []).forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; });
   return 'Cả cơ sở hôm nay ' + (SOHN || []).length + ' khách, tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn.';
 }
+/* Bảng hôm nay: mọi nhân viên xem được số khách của từng người trong ngày, để biết mình và các bạn. Ngày cũ thì chỉ xem của mình (Thành quả tháng). */
+function bangHomNay() {
+  var dem = {}, ds = []; (SOHN || []).forEach(function (r) { var n = String(r.nv || '').trim() || 'Chưa ghi người làm'; dem[n] = (dem[n] || 0) + 1; });
+  Object.keys(dem).forEach(function (n) { ds.push([n, dem[n]]); }); ds.sort(function (a, b) { return b[1] - a[1]; });
+  return ds;
+}
+function chuBang() { var ds = bangHomNay(); return ds.length ? 'Hôm nay: ' + ds.map(function (x) { return x[0] + ' ' + x[1] + ' khách'; }).join(', ') + '.' : 'Hôm nay sổ chưa có khách nào.'; }
 function demKhach(ten) { return (SOHN || []).filter(function (r) { return String(r.nv || '').trim() === ten; }).length; }
 function tomTat() {
   var k = ST.k, t = tinh(k);
@@ -201,7 +209,8 @@ GK.nhan = function (t) {
   if (l === 'huy') { ST.k = moiKhach(); return dat('khach', 'Em đã bỏ khách đang ghi, chưa ghi gì vào sổ.'); }
   if (l === 'doclai') return dat(b);
   if (l === 'doiktv') { ST = moi(''); return dat('ktv'); }
-  if (l === 'dem' && ST.ktv) return dat(b === 'ktv' ? 'khach' : b, 'Hôm nay ' + ST.ktv + ' đã ghi ' + demKhach(ST.ktv) + ' khách trong sổ.' + (laQL() ? ' ' + tongCoSo() : ''));
+  if (l === 'thang' && ST.ktv) return GK.thang();
+  if (l === 'dem' && ST.ktv) return dat(b === 'ktv' ? 'khach' : b, chuBang() + (laQL() ? ' ' + tongCoSo() : ''));
   if (b === 'ktv') {
     var n = P.timKTV(t + ' làm', dsKTV()) || dsKTV().filter(function (x) { return x.toLowerCase() === t.toLowerCase().replace(/^(dạ|em|anh|chị|tôi)( là)? /, ''); })[0];
     if (!n) { ST.cau = 'Em chưa nghe ra tên người làm. ' + hoi('ktv'); return ve(); }
@@ -230,7 +239,7 @@ GK.nhan = function (t) {
 };
 function chonKTV(n) {
   ST.ktv = n; try { localStorage.setItem('tt_gk_ktv', n); } catch (e) {}
-  dat('khach', 'Chào ' + n + '. Hôm nay ' + n + ' đã ghi ' + demKhach(n) + ' khách trong sổ.');
+  dat('khach', 'Chào ' + n + '. Hôm nay ' + n + ' đã ghi ' + demKhach(n) + ' khách trong sổ. ' + chuBang());
 }
 GK.chonKTV = function (n) { if (ST && !ST.dang) chonKTV(n); };
 GK.chonDV = function (id) { if (!ST || ST.dang) return; ST.k.chinh = id; ST.k.chungHoi = false; tiep(); };
@@ -257,7 +266,55 @@ GK.ghi = function () {
     if (typeof congDiemTuSo === 'function' && du.sdt) congDiemTuSo(du, du.nv, xong); else xong('');
   });
 };
-function taiSoHN() { soGoi('GET', { ngay: ngayISO() }, function (loi, kq) { if (!loi && kq) { SOHN = kq.ds || []; if (ST && !ST.dang && GK.dangMo() && (ST.buoc === 'khach' || ST.buoc === 'ktv') && ST.ktv) { ST.cau = 'Chào ' + ST.ktv + '. Hôm nay ' + ST.ktv + ' đã ghi ' + demKhach(ST.ktv) + ' khách trong sổ. ' + hoi('khach'); ve(); } } }); }
+/* Thành quả tháng: đọc sổ từng ngày từ ngày 1 tới hôm nay, chỉ lấy khách của người đang chọn. */
+var THANG = null;
+GK.thang = function () {
+  if (!ST || !ST.ktv || ST.dang) return;
+  var ten = ST.ktv, nay = new Date(), ngay = [], i, xong = 0, kq = {}, loi = 0;
+  for (i = 1; i <= nay.getDate(); i++) ngay.push(ngayISO(new Date(nay.getFullYear(), nay.getMonth(), i)));
+  ST.dang = true; ST.cau = 'Em đang đọc sổ cả tháng của ' + ten + ', anh chờ chút...'; ve();
+  var phien = ST, k = 0;
+  function mot() {
+    if (k >= ngay.length) return;
+    var d = ngay[k++];
+    soGoi('GET', { ngay: d }, function (l, r) {
+      if (l) loi++; else kq[d] = (r.ds || []).filter(function (x) { return String(x.nv || '').trim() === ten; });
+      xong++; if (xong === ngay.length) het(); else mot();
+    });
+  }
+  function het() {
+    if (phien !== ST) return;
+    var tong = 0, tien = 0, nhat = null, cac = [];
+    ngay.forEach(function (d) { var ds = kq[d] || []; tong += ds.length; ds.forEach(function (x) { tien += (+x.tm || 0) + (+x.ck || 0); }); if (ds.length && (!nhat || ds.length > nhat[1])) nhat = [d, ds.length]; if (ds.length) cac.push([d, ds]); });
+    THANG = { ten: ten, tong: tong, tien: tien, cac: cac, loi: loi };
+    ST.dang = false; ST.buoc = ST.buoc === 'ktv' ? 'khach' : ST.buoc;
+    ST.cau = 'Tháng ' + (nay.getMonth() + 1) + ', ' + ten + ' đã làm ' + tong + ' khách trong ' + cac.length + ' ngày' + (nhat ? ', nhiều nhất ' + nhat[1] + ' khách ngày ' + +nhat[0].slice(8) + '/' + +nhat[0].slice(5, 7) : '') +
+      (tong && cac.length ? ', trung bình ' + (Math.round(tong / cac.length * 10) / 10) + ' khách một ngày làm' : '') + '.' + (laQL() ? ' Tiền khách của ' + ten + ' tháng này ' + tien + ' nghìn.' : '') +
+      (loi ? ' Có ' + loi + ' ngày em chưa đọc được sổ.' : '') + ' Danh sách từng ngày ở bên dưới.';
+    ve();
+  }
+  for (i = 0; i < 4; i++) mot();
+};
+function khungThang() {
+  if (!THANG || !ST || THANG.ten !== ST.ktv) return '';
+  return '<section class="the"><h2>Thành quả tháng này của ' + esc(THANG.ten) + ': ' + THANG.tong + ' khách</h2>' + (THANG.cac.length ? '<ul class="buoi">' + THANG.cac.slice().reverse().map(function (x) {
+    return '<li><span>Ngày ' + +x[0].slice(8) + '/' + +x[0].slice(5, 7) + ': ' + x[1].length + ' khách</span><b>' + esc(x[1].map(function (y) { return String(y.ten || '').replace(/^'/, '') + (y.ghichu ? ' (' + String(y.ghichu).split('. ')[0] + ')' : ''); }).join(', ')) + '</b></li>';
+  }).join('') + '</ul>' : '<p>Tháng này chưa có khách nào ghi tên ' + esc(THANG.ten) + '.</p>') + '</section>';
+}
+function khungBang() {
+  var ds = bangHomNay(); if (!SOHN) return '';
+  return '<section class="the"><h2>Bảng hôm nay</h2>' + (ds.length ? '<ul class="buoi">' + ds.map(function (x) { return '<li><span>' + esc(x[0]) + '</span><b>' + x[1] + ' khách</b></li>'; }).join('') + '</ul>' : '<p>Sổ hôm nay chưa có khách.</p>') +
+    (laQL() ? '<p>' + esc(tongCoSo()) + '</p>' : '') + '<p>Ai cũng xem được bảng hôm nay. Ngày cũ thì mỗi người chỉ xem khách của mình, ở nút Thành quả tháng này.</p></section>';
+}
+function taiSoHN() {
+  soGoi('GET', { ngay: ngayISO() }, function (loi, kq) {
+    if (loi || !kq) return;
+    SOHN = kq.ds || [];
+    if (!ST || ST.dang || !GK.dangMo()) return;
+    if (ST.ktv && ST.buoc === 'khach') { ST.cau = 'Chào ' + ST.ktv + '. Hôm nay ' + ST.ktv + ' đã ghi ' + demKhach(ST.ktv) + ' khách trong sổ. ' + chuBang() + ' ' + hoi('khach'); return ve(); }
+    var b = document.getElementById('gkbang'); if (b) b.innerHTML = khungBang();
+  });
+}
 function khongNghe() { ST.nghe = ''; ST.cau = 'Em chưa nghe được lời nào. ' + hoi(ST.buoc); ve(); }
 
 /* ----- Nghe và đọc: dùng chung cách của trang Nói để đặt lịch ----- */
@@ -315,10 +372,12 @@ function khung() {
   if (b === 'tomtat') s += '<h2 class="gnh">Làm thêm, bấm để thêm hoặc bỏ</h2>' + THU_THEM.map(function (x) { return '<button class="nut phu" type="button" aria-pressed="' + (ST.k.them[x] ? 'true' : 'false') + '" onclick="GK.themMon(\'' + x + '\')">' + esc((ST.k.them[x] ? 'Có ' : 'Thêm ') + TEN_THEM[x] + (giaThem(x) ? ', ' + chuTien(giaThem(x)) : '')) + '</button>'; }).join('');
   if (b === 'tiep') s += nut('Còn khách, ghi tiếp', 'GK.con(true)', 'chinh') + nut('Hết rồi', 'GK.con(false)');
   s += '<label for="gkgo">Hoặc gõ câu</label><input id="gkgo" maxlength="300" autocomplete="off" onkeydown="if(event.key===\'Enter\')GK.go()"><div style="height:10px"></div>' + nut('Gửi câu đã gõ', 'GK.go()') + '</section>';
+  if (ST.ktv) s += '<section class="the">' + nut('Thành quả tháng này của ' + ST.ktv, 'GK.thang()', 'phu') + '</section>';
+  s += '<div id="gkbang">' + khungBang() + '</div>' + khungThang();
   s += '<section class="the"><h2>Cần giúp</h2>' + nut('Nghe lại câu hỏi', 'GK.docLai()') + (ST.ktv ? nut('Đổi người làm, đang là ' + ST.ktv, 'GK.doiKTV()') : '') +
     ((coApp1('doc') ? !mayTB() : window.speechSynthesis) ? nut(DOC ? 'Tắt giọng đọc' : 'Bật giọng đọc', 'GK.batDoc()') : '') +
     '<a class="nut phu" href="#/nhanvien/so">Xem sổ khách hôm nay</a>' +
-    '<p>' + (laQL() ? 'Quyền quản lý: được đổi số tiền khác bảng giá và xem tổng cả cơ sở.' : 'Quyền nhân viên: ghi theo bảng giá, chỉ xem số khách của mình. Cần đổi số tiền thì nhờ quản lý.') + '</p><p>Lời nói do dịch vụ nhận giọng nói của máy đổi thành chữ. App không lưu âm thanh. Giá tính theo bảng giá của cơ sở.</p></section>';
+    '<p>' + (laQL() ? 'Quyền quản lý: được đổi số tiền khác bảng giá và xem tổng cả cơ sở.' : 'Quyền nhân viên: ghi theo bảng giá, xem số khách hôm nay của mọi người, ngày cũ chỉ xem khách của mình. Cần đổi số tiền thì nhờ quản lý.') + '</p><p>Lời nói do dịch vụ nhận giọng nói của máy đổi thành chữ. App không lưu âm thanh. Giá tính theo bảng giá của cơ sở.</p></section>';
   return s;
 }
 function ve() {
