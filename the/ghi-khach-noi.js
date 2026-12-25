@@ -84,7 +84,7 @@ GKH.timTen = function (t, dangHoi) {
 GKH.lenh = function (t) {
   var s = sach(t).replace(/ , /g, ' ').trim();
   if (/thành quả|tháng này|cả tháng|trong tháng|năng lực/.test(s)) return 'thang';
-  if (/(bao nhiêu|mấy) (khách|người|ca|lượt)|bảng hôm nay|các bạn/.test(s)) return 'dem';
+  if (/(bao nhiêu|mấy) (khách|người|ca|lượt)|bảng hôm nay|thành tích (hôm nay|đội|cả đội)|các bạn/.test(s)) return 'dem';
   if (/^(?:dạ |vâng )?(?:hết rồi|hết|xong rồi|không còn|hết khách|thôi|nghỉ|xong hết rồi|không còn ai|không còn khách nào)(?: rồi| nữa| ạ| nha)*$/.test(s)) return 'het';
   if (/^(?:dạ |vâng )?(?:còn|còn khách|có|còn nữa|ghi tiếp|tiếp|khách nữa|ghi khách khác|khách khác)(?: nữa| ạ| nha)*$/.test(s)) return 'tiep';
   if (/^(?:dạ |vâng )?(đổi người làm|đổi kỹ thuật viên|đổi tên người làm|người khác ghi)$/.test(s)) return 'doiktv';
@@ -144,13 +144,17 @@ function tongCoSo() {
   var tm = 0, ck = 0; (SOHN || []).forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; });
   return 'Cả cơ sở hôm nay ' + (SOHN || []).length + ' khách, tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn.';
 }
-/* Bảng hôm nay: mọi nhân viên xem được số khách của từng người trong ngày, để biết mình và các bạn. Ngày cũ thì chỉ xem của mình (Thành quả tháng). */
+/* Thành tích đội ngũ hôm nay: mọi nhân viên xem được số khách của từng người trong ngày, để biết mình và các bạn. Ngày cũ thì chỉ xem của mình (Thành quả tháng). */
 function bangHomNay() {
   var dem = {}, ds = []; (SOHN || []).forEach(function (r) { var n = String(r.nv || '').trim() || 'Chưa ghi người làm'; dem[n] = (dem[n] || 0) + 1; });
   Object.keys(dem).forEach(function (n) { ds.push([n, dem[n]]); }); ds.sort(function (a, b) { return b[1] - a[1]; });
   return ds;
 }
-function chuBang() { var ds = bangHomNay(); return ds.length ? 'Hôm nay: ' + ds.map(function (x) { return x[0] + ' ' + x[1] + ' khách'; }).join(', ') + '.' : 'Hôm nay sổ chưa có khách nào.'; }
+function chuBang() { var ds = bangHomNay(); return ds.length ? 'Thành tích hôm nay, cả đội đã phục vụ ' + (SOHN || []).length + ' khách: ' + ds.map(function (x) { return x[0] + ' ' + x[1] + ' khách'; }).join(', ') + '.' : 'Hôm nay sổ chưa có khách nào.'; }
+/* Câu hướng dẫn chỉ hiện 15 ngày đầu trên mỗi máy, cho các bạn quen dần, rồi tự ẩn (theo lời anh Tùng 26/12/2026). */
+function conHuongDan() {
+  try { var d = +localStorage.getItem('tt_gk_hd') || 0; if (!d) { d = Date.now(); localStorage.setItem('tt_gk_hd', String(d)); } return Date.now() - d < 15 * 864e5; } catch (e) { return true; }
+}
 function demKhach(ten) { return (SOHN || []).filter(function (r) { return String(r.nv || '').trim() === ten; }).length; }
 function tomTat() {
   var k = ST.k, t = tinh(k);
@@ -303,8 +307,10 @@ function khungThang() {
 }
 function khungBang() {
   var ds = bangHomNay(); if (!SOHN) return '';
-  return '<section class="the"><h2>Bảng hôm nay</h2>' + (ds.length ? '<ul class="buoi">' + ds.map(function (x) { return '<li><span>' + esc(x[0]) + '</span><b>' + x[1] + ' khách</b></li>'; }).join('') + '</ul>' : '<p>Sổ hôm nay chưa có khách.</p>') +
-    (laQL() ? '<p>' + esc(tongCoSo()) + '</p>' : '') + '<p>Ai cũng xem được bảng hôm nay. Ngày cũ thì mỗi người chỉ xem khách của mình, ở nút Thành quả tháng này.</p></section>';
+  var nay = ngayISO(), tong = (SOHN || []).length;
+  return '<section class="the"><h2>Thành tích đội ngũ hôm nay, ' + nay.slice(8, 10) + '/' + nay.slice(5, 7) + '</h2>' +
+    (ds.length ? '<p>Cả đội đã phục vụ ' + tong + ' khách. Dẫn đầu: ' + esc(ds[0][0]) + ', ' + ds[0][1] + ' khách.</p><ol class="buoi">' + ds.map(function (x) { return '<li><span>' + esc(x[0]) + '</span><b>' + x[1] + ' khách</b></li>'; }).join('') + '</ol>' : '<p>Hôm nay chưa có khách nào trong sổ. Chúc cả đội một ngày thật nhiều khách.</p>') +
+    (laQL() ? '<p>' + esc(tongCoSo()) + '</p>' : '') + (conHuongDan() ? '<p>Ai cũng xem được bảng thành tích hôm nay. Ngày cũ thì mỗi người chỉ xem khách của mình, ở nút Thành quả tháng này.</p>' : '') + '</section>';
 }
 function taiSoHN() {
   soGoi('GET', { ngay: ngayISO() }, function (loi, kq) {
