@@ -12,7 +12,7 @@ GIA = '''<meta name="robots" content="noindex,nofollow">
   var kho = { tt_tv: '1', tt_nv: '2', tt_sdt: '0912345678', tt_ten: 'Quản lý (mẫu)', tt_email: 'thu@thu', tt_xacnhan: '1' }, ls = { getItem: function (k) { return k in kho ? kho[k] : null; }, setItem: function (k, v) { kho[k] = String(v); }, removeItem: function (k) { delete kho[k]; }, clear: function () { kho = {}; } };
   Object.defineProperty(window, 'localStorage', { value: ls, configurable: false });
   function Gia() { this.status = 0; this.responseText = ''; }
-  Gia.prototype = { open: function () {}, setRequestHeader: function () {}, abort: function () {}, send: function () { var x = this; setTimeout(function () { if (x.onerror) x.onerror(); }, 300); } };
+  Gia.prototype = { open: function (k, u) { this._u = u; }, setRequestHeader: function () {}, abort: function () {}, send: function () { var x = this; setTimeout(function () { if (x._u === 'thu-nhanlich') { x.status = 200; x.responseText = '{"ok":true}'; if (x.onload) x.onload(); } else if (x.onerror) x.onerror(); }, 300); } };
   window.XMLHttpRequest = Gia; window.fetch = function () { return Promise.reject(new Error('trang thu')); };
   if (navigator.sendBeacon) navigator.sendBeacon = function () { return false; };
   if (!location.hash) location.hash = '#/nhanvien/noi';
@@ -56,6 +56,20 @@ window.thuQuyen = function (q) {
   if (location.hash === (q ? '#/nhanvien/noi' : '#/taikhoan')) veTrang(); else location.hash = q ? '#/nhanvien/noi' : '#/taikhoan';
 };
 chuaXacNhan = function () { return false; };
+/* Lịch hẹn giả trong máy: đặt lịch hộ và xác nhận chỉ đổi bộ nhớ của trang thử, không vào Google Lịch thật. */
+diaChiNhanLich = function () { return 'thu-nhanlich'; };
+var _lich = (function () { var n = new Date(), ds = [], mau = [[0, 2, 'Khách mẫu A', '1', 'cho'], [0, 2, 'Khách mẫu B', '2', 'xacnhan'], [1, 0, 'Khách mẫu C', '1', 'xacnhan']];
+  mau.forEach(function (m, i) { var d = new Date(n.getFullYear(), n.getMonth(), n.getDate() + m[0] + 1, 9 + m[1], 0); ds.push({ id: 'mau' + i, ten: m[2], sdt: '0900000000', dv: 'Bấm huyệt toàn thân', gio: hai(d.getHours()) + ':00', so: m[3], ghichu: '', t: d.getTime(), trangthai: m[4], nguoiXN: m[4] === 'xacnhan' ? 'Huy' : '' }); }); return ds; })();
+goiFS = function (kieu, duong, du, xong) {
+  setTimeout(function () {
+    if (/:runQuery$/.test(duong)) return xong(null, _lich.slice().sort(function (a, b) { return a.t - b.t; }).map(function (l) { var f = {}; for (var k in l) if (k !== 'id') f[k] = veFS(l[k]); return { document: { name: 'lichhen/' + l.id, fields: f } }; }));
+    var m = /lichhen[?]documentId=([A-Za-z0-9]+)/.exec(duong);
+    if (kieu === 'POST' && m) { var l = { id: m[1] }; for (var k in du.fields) { var v = du.fields[k]; l[k] = 'integerValue' in v ? +v.integerValue : v.stringValue; } _lich.push(l); return xong(null, {}); }
+    var m2 = /lichhen[/]([A-Za-z0-9]+)[?]/.exec(duong);
+    if (kieu === 'PATCH' && m2) { _lich.forEach(function (l) { if (l.id === m2[1]) for (var k in du.fields) { var v = du.fields[k]; l[k] = 'integerValue' in v ? +v.integerValue : v.stringValue; } }); return xong(null, {}); }
+    xong(null, {});
+  }, 150);
+};
 congDiemTuSo = function (du, nv, xong) { xong('Trang thử nên không cộng điểm.'); };
 veTrang();
 vuaChuTab();'''

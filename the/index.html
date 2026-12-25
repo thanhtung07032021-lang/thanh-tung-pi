@@ -192,7 +192,8 @@
   .nhac b { display:block; font-size:18px; }
   .tb { border-bottom:1px solid #EEE; padding:12px 0; }
   .tb:last-child { border-bottom:0; }
-  .tb h3 { margin:0 0 4px; font-size:18px; }
+  .tb h3, .tb h4 { margin:0 0 4px; font-size:18px; }
+  h3.ngaylich { margin:18px 0 4px; font-size:19px; color:#1F5E3B; border-bottom:2px solid #1F5E3B; padding-bottom:4px; }
   .tb .ngay { color:var(--phu); font-size:15px; margin:0 0 6px; }
   .tb .moi { display:inline-block; background:var(--do); color:#fff; font-size:13px; font-weight:700; border-radius:10px; padding:1px 8px; margin-left:6px; vertical-align:2px; }
   .tb .nutnho { display:block; margin-top:10px; }
@@ -1049,15 +1050,15 @@ function trangNhanVien(che) {
   var q = quyenNV();
   if (!docTV()) return thanhTren('Màn hình nhân viên') + '<section class="the"><p>Bạn cần đăng nhập bằng tài khoản nhân viên.</p><a class="nut chinh" href="#/taikhoan">Đăng nhập</a></section>';
   if (!q) return thanhTren('Màn hình nhân viên') + '<section class="the" id="nvchua"><p>Đang kiểm tra quyền nhân viên...</p></section>';
-  var s = thanhTren(che === 'noi' ? 'Nói để ghi khách' : che === 'bang' ? 'Sổ khách dạng bảng' : che === 'so' ? 'Sổ khách hôm nay' : che === 'khach' ? 'Danh sách khách' : (che === 'quanly' ? 'Quản lý nhân viên' : (che === 'lich' ? 'Lịch hẹn khách đặt' : che === 'viec' ? 'Việc của tôi' : (q === 2 ? 'Trang quản trị' : 'Màn hình nhân viên'))));
+  var s = thanhTren(che === 'noi' ? 'Nói để ghi khách' : che === 'bang' ? 'Sổ khách dạng bảng' : che === 'so' ? 'Sổ khách hôm nay' : che === 'khach' ? 'Danh sách khách' : (che === 'quanly' ? 'Quản lý nhân viên' : (che === 'lich' ? 'Lịch hẹn và đặt lịch' : che === 'viec' ? 'Việc của tôi' : (q === 2 ? 'Trang quản trị' : 'Màn hình nhân viên'))));
   s += '<p class="vaitro">Bạn đang dùng quyền: <b>' + tenQuyen(q) + '</b>.</p>';
-  s += '<div class="ganday nvtab">' + (window.GK ? '<a class="nut ' + (che === 'noi' ? 'chinh' : 'phu') + '" href="#/nhanvien/noi">Nói để ghi khách</a>' : '') + '<a class="nut ' + (che === 'bang' ? 'chinh' : 'phu') + '" href="#/nhanvien/bang">Sổ khách dạng bảng, cho máy tính</a><a class="nut ' + (che === 'so' ? 'chinh' : 'phu') + '" href="#/nhanvien/so">Sổ khách hôm nay</a><a class="nut ' + (!che ? 'chinh' : 'phu') + '" href="#/nhanvien">Tìm khách, ghi buổi</a><a class="nut ' + (che === 'lich' ? 'chinh' : 'phu') + '" href="#/nhanvien/lich">Lịch hẹn khách đặt</a><a class="nut ' + (che === 'khach' ? 'chinh' : 'phu') + '" href="#/nhanvien/khach">Danh sách khách</a>' + (q === 2 ? '<a class="nut ' + (che === 'quanly' ? 'chinh' : 'phu') + '" href="#/nhanvien/quanly">Quản lý nhân viên</a>' : '<a class="nut ' + (che === 'viec' ? 'chinh' : 'phu') + '" href="#/nhanvien/viec">Việc của tôi</a>') + '<a class="nut phu" href="#/moidangky">Mã QR mời khách đăng ký</a></div>';
+  s += '<div class="ganday nvtab">' + (window.GK ? '<a class="nut ' + (che === 'noi' ? 'chinh' : 'phu') + '" href="#/nhanvien/noi">Nói để ghi khách</a>' : '') + '<a class="nut ' + (che === 'bang' ? 'chinh' : 'phu') + '" href="#/nhanvien/bang">Sổ khách dạng bảng, cho máy tính</a><a class="nut ' + (che === 'so' ? 'chinh' : 'phu') + '" href="#/nhanvien/so">Sổ khách hôm nay</a><a class="nut ' + (!che ? 'chinh' : 'phu') + '" href="#/nhanvien">Tìm khách, ghi buổi</a><a class="nut ' + (che === 'lich' ? 'chinh' : 'phu') + '" href="#/nhanvien/lich">Lịch hẹn, đặt lịch cho khách</a><a class="nut ' + (che === 'khach' ? 'chinh' : 'phu') + '" href="#/nhanvien/khach">Danh sách khách</a>' + (q === 2 ? '<a class="nut ' + (che === 'quanly' ? 'chinh' : 'phu') + '" href="#/nhanvien/quanly">Quản lý nhân viên</a>' : '<a class="nut ' + (che === 'viec' ? 'chinh' : 'phu') + '" href="#/nhanvien/viec">Việc của tôi</a>') + '<a class="nut phu" href="#/moidangky">Mã QR mời khách đăng ký</a></div>';
   if (chuaXacNhan()) s += '<section class="the"><h2>Bạn chưa xác nhận email</h2><p>Bạn cần bấm đường link trong thư xác nhận mà app gửi tới email của bạn. Chưa xác nhận thì chưa lưu được điểm, buổi và lịch.</p><button class="nut chinh" id="nutxn" type="button" onclick="guiLaiXacNhan()">Gửi lại thư xác nhận</button><button class="nut phu" id="nutxn2" type="button" onclick="kiemLaiXacNhan()">Tôi đã bấm link, kiểm tra lại</button><div id="thongbao" role="alert" class="an" tabindex="-1"></div></section>';
   if (che === 'noi' && window.GK) return s + GK.trang();
   if (che === 'so') return s + trangSoKhach();
   if (che === 'bang') return s + trangSoBang();
   if (che === 'khach') return s + '<section class="the" id="dskhach" aria-live="polite"><p>Đang tải danh sách khách...</p></section>';
-  if (che === 'lich') return s + '<section class="the" id="dslich" aria-live="polite"><p>Đang tải lịch hẹn...</p></section>';
+  if (che === 'lich') return s + trangLichNV() + '<section class="the" id="dslich" aria-live="polite"><p>Đang tải lịch hẹn...</p></section>';
   if (che === 'viec') return s + khoiViecNV(true);
   if (che === 'quanly' && q !== 2) return s + '<section class="the"><p>Mục này chỉ dành cho Chủ và Quản trị.</p></section>';
   if (che === 'quanly') return s + '<section class="the"><h2>Thêm nhân viên</h2><p>Nhân viên tự đăng ký tài khoản trong app trước. Sau đó bạn nhập email nhân viên đó vào đây.</p>' +
@@ -1410,7 +1411,7 @@ function sauVeNhanVien(che) {
   if (che === 'quanly' && quyenNV() === 2) { taiDSNV(); taiDSKTV(); taiViecNV(); taiYeuCauXoa(); }
   if (che === 'viec') taiViecNV();
   if (!che || che === 'so') taiTenNV();
-  if (che === 'lich') taiDSLichNV();
+  if (che === 'lich') { ganLichNV(); taiDSLichNV(); }
   if (che === 'so') taiSo();
   if (che === 'bang') { taiTenNV(); taiSoBang(); }
   if (che === 'noi' && window.GK) { taiTenNV(); GK.sauVe(); }
@@ -2241,10 +2242,13 @@ function taiDSLichNV() {
     if (loi) { o.innerHTML = '<h2>Lịch hẹn khách đặt</h2><p>' + (/quyền/.test(loi) ? 'Phần lịch hẹn chưa được bật quyền trên Firebase. Lịch vẫn về Google Sheet và Google Lịch như cũ.' : loi) + '</p><button class="nut phu" type="button" onclick="taiDSLichNV()">Tải lại</button>'; return; }
     var ds = (kq || []).filter(function (r) { return r.document; }).map(function (r) { var f = docTruong(r.document.fields || {}); f.id = r.document.name.split('/').pop(); return f; });
     var cho = ds.filter(function (l) { return l.trangthai === 'cho'; }).length;
-    var s = '<h2>Lịch hẹn khách đặt</h2><p>' + (ds.length ? ds.length + ' lịch sắp tới, ' + cho + ' lịch đang chờ xác nhận.' : 'Chưa có lịch hẹn nào sắp tới.') + '</p>';
+    LNV.ds = ds;
+    var s = '<h2>Lịch hẹn sắp tới</h2><p>' + (ds.length ? ds.length + ' lịch sắp tới, ' + cho + ' lịch đang chờ xác nhận.' : 'Chưa có lịch hẹn nào sắp tới.') + '</p>', ngayTruoc = '';
     ds.forEach(function (l) {
+      var nk = tenNgay({ t: l.t });
+      if (nk !== ngayTruoc) { ngayTruoc = nk; var cn = ds.filter(function (x) { return tenNgay({ t: x.t }) === nk && conHieuLuc(x); }); s += '<h3 class="ngaylich">' + esc(nk.charAt(0).toUpperCase() + nk.slice(1)) + ': ' + cn.length + ' lịch, ' + tongNguoi(cn) + ' người</h3>'; }
       var tt = l.trangthai === 'xacnhan' ? 'Đã xác nhận' + (l.nguoiXN ? ' bởi ' + esc(l.nguoiXN) : '') : (l.trangthai === 'huy' ? 'Đã báo không nhận' : (l.trangthai === 'khachhuy' ? 'Khách đã hủy lịch' : 'Đang chờ xác nhận'));
-      s += '<div class="tb"><h3>' + esc(l.ten) + ', ' + esc(l.dv) + '</h3><p class="ngay">' + docGio(+String(l.gio || '0:0').split(':')[0], +String(l.gio || '0:0').split(':')[1]) + ', ' + tenNgay({ t: l.t }) + '. Số người: ' + esc(l.so) + '.' + (l.ghichu ? ' Ghi chú: ' + esc(l.ghichu) + '.' : '') + '</p>' +
+      s += '<div class="tb"><h4>' + esc(l.ten) + ', ' + esc(l.dv) + '</h4><p class="ngay">' + docGio(+String(l.gio || '0:0').split(':')[0], +String(l.gio || '0:0').split(':')[1]) + ', ' + tenNgay({ t: l.t }) + '. Số người: ' + esc(l.so) + '.' + (l.ghichu ? ' Ghi chú: ' + esc(l.ghichu) + '.' : '') + '</p>' +
         '<p class="' + lopTT({ tt: l.trangthai }) + '">' + tt + '</p>' +
         '<a class="nut phu nutnho" href="tel:' + esc(l.sdt).replace(/[^\d+]/g, '') + '">Gọi khách: ' + esc(l.sdt) + '</a>' +
         (l.trangthai === 'cho' ? oNhap('gc-' + l.id, 'Lời nhắn cho khách, có thể bỏ trống', 'text', '', 'Ví dụ: Hẹn anh lúc 9 giờ') +
@@ -2253,9 +2257,82 @@ function taiDSLichNV() {
     });
     s += '<div id="thongbao" role="alert" class="an"></div><button class="nut phu" type="button" onclick="taiDSLichNV()">Tải lại danh sách</button>';
     o.innerHTML = s;
+    if (document.getElementById('lhgio')) { var gcu = document.getElementById('lhgio').selectedIndex; taoGioLH(); if (gcu >= 0 && gcu < document.getElementById('lhgio').options.length) document.getElementById('lhgio').selectedIndex = gcu; }
   });
 }
 function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+/* Bản 3.8: mọi nhân viên và quản lý đặt lịch hộ khách (khách gọi điện, nhắn Zalo) và xem lịch chung theo từng ngày để sắp xếp khách.
+   Lịch đặt hộ không gắn tài khoản người đặt, được xác nhận luôn, rồi gửi sang Google Lịch và Google Sheet như lịch khách tự đặt. */
+var LNV = { ds: [], trung: '' };
+function conHieuLuc(l) { return l.trangthai !== 'huy' && l.trangthai !== 'khachhuy'; }
+function tongNguoi(ds) { return ds.reduce(function (a, l) { return a + (parseInt(l.so, 10) || 1); }, 0); }
+function trangLichNV() {
+  var s = '<section class="the"><h2>Đặt lịch cho khách</h2><p>Khách gọi điện hay nhắn Zalo thì bạn đặt ở đây. Lịch được xác nhận luôn và vào Google Lịch, Google Sheet như lịch khách tự đặt.</p>';
+  s += oNhap('lhten', 'Tên khách', 'text', 'autocomplete="off"', 'Ví dụ: Chú Phong') + oNhap('lhsdt', 'Số điện thoại của khách', 'tel', 'inputmode="tel"', 'Ví dụ: 0901234567');
+  s += '<label for="lhdv">Dịch vụ</label><select id="lhdv">' + DICH_VU.map(function (d) { return '<option>' + d.ten + '</option>'; }).join('') + GIA_THEM.map(function (g) { return '<option>' + g[0] + '</option>'; }).join('') + '</select>';
+  s += '<label for="lhngay">Ngày</label><select id="lhngay" onchange="taoGioLH()"></select><label for="lhgio">Giờ</label><select id="lhgio"></select>';
+  s += '<label for="lhso">Số người</label><select id="lhso">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<option>' + n + '</option>'; }).join('') + '</select>';
+  s += '<label for="lhktv">Kỹ thuật viên khách muốn</label><select id="lhktv"><option value="">Ai rảnh cũng được</option>' + dsTenNV().map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>';
+  s += oNhap('lhgc', 'Ghi chú, có thể bỏ trống', 'text', 'maxlength="150"', 'Ví dụ: đau vai phải, làm tại nhà ở đường Lê Đức Thọ');
+  s += '<div style="height:14px"></div><button class="nut chinh" id="nutlh" type="button" onclick="datLichNV()">Đặt lịch cho khách</button><p id="lhtb" role="status" aria-live="polite"></p></section>';
+  return s;
+}
+function ganLichNV() {
+  var sel = document.getElementById('lhngay'); if (!sel) return;
+  var now = new Date(); sel.innerHTML = '';
+  for (var i = 0; i < 14; i++) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), o = document.createElement('option'); o.value = i; o.textContent = (i === 0 ? 'Hôm nay, ' : i === 1 ? 'Ngày mai, ' : '') + THU[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); sel.appendChild(o); }
+  taoGioLH(); if (!document.getElementById('lhgio').value) { sel.value = 1; taoGioLH(); }
+}
+function taoGioLH() {
+  var sel = document.getElementById('lhgio'), i = +document.getElementById('lhngay').value, now = new Date();
+  var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), dong = d.getDay() === 0 ? CAI.gio_dong_cn : CAI.gio_dong;
+  sel.innerHTML = '';
+  for (var h = CAI.gio_mo; h < dong; h++) for (var m = 0; m < 60; m += 30) {
+    if (i === 0 && (h + m / 60) <= (now.getHours() + now.getMinutes() / 60)) continue;
+    var t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime(), cung = LNV.ds.filter(function (l) { return l.t === t && conHieuLuc(l); });
+    var o = document.createElement('option'); o.textContent = docGio(h, m) + (cung.length ? ', đã có ' + cung.length + ' lịch, ' + tongNguoi(cung) + ' người' : ''); o.setAttribute('data-h', h); o.setAttribute('data-m', m); sel.appendChild(o);
+  }
+  if (!sel.options.length) { var o2 = document.createElement('option'); o2.value = ''; o2.textContent = 'Hôm nay đã hết giờ, bạn chọn ngày khác'; sel.appendChild(o2); }
+}
+function maLichNgauNhien() { var bang = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', id = '', so = new Uint8Array(20); crypto.getRandomValues(so); for (var i = 0; i < 20; i++) id += bang.charAt(so[i] % 62); return id; }
+function datLichNV() {
+  function bao(t) { var b = document.getElementById('lhtb'); if (b) b.textContent = t; }
+  var ten = giaTri('lhten'), sdt = giaTri('lhsdt'), gs = document.getElementById('lhgio'), o = gs.options[gs.selectedIndex];
+  if (!ten) { bao('Bạn nhập tên khách.'); document.getElementById('lhten').focus(); return; }
+  if (!soDienThoaiDung(sdt)) { bao('Số điện thoại chưa đúng. Số di động có 10 số, bắt đầu bằng số 0.'); document.getElementById('lhsdt').focus(); return; }
+  if (!o || !o.getAttribute('data-h')) { bao('Bạn chọn ngày khác, hôm nay đã hết giờ.'); return; }
+  var now = new Date(), i = +document.getElementById('lhngay').value, d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), h = +o.getAttribute('data-h'), m = +o.getAttribute('data-m');
+  var t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime(), so = document.getElementById('lhso').value, ktv = document.getElementById('lhktv').value, gc = giaTri('lhgc');
+  var nguoi = ''; try { nguoi = localStorage.getItem('tt_nguoilam') || localStorage.getItem('tt_ten') || ''; } catch (e) {}
+  var cung = LNV.ds.filter(function (l) { return l.t === t && conHieuLuc(l); }), khoa = t + '|' + sdt.replace(/\D/g, '');
+  if (cung.length && LNV.trung !== khoa) { LNV.trung = khoa; bao('Giờ này đã có ' + cung.length + ' lịch, ' + tongNguoi(cung) + ' người. Nếu cơ sở vẫn nhận được, bạn bấm Đặt lịch cho khách lần nữa.'); return; }
+  var tr0 = LNV.trung; LNV.trung = '';
+  var du = { ten: ten.slice(0, 70), sdt: sdt.slice(0, 18), dv: document.getElementById('lhdv').value, ngay: d.getFullYear() + '-' + hai(d.getMonth() + 1) + '-' + hai(d.getDate()), gio: hai(h) + ':' + hai(m), so: so,
+    ghichu: ((ktv ? 'Khách muốn ' + ktv + ' làm. ' : '') + (gc ? gc + '. ' : '') + (nguoi ? nguoi + ' đặt hộ qua app' : 'Nhân viên đặt hộ qua app')).slice(0, 200), t: t };
+  var f = { ten: du.ten, sdt: du.sdt, dv: du.dv, ngay: du.ngay, gio: du.gio, so: String(so), ghichu: du.ghichu, t: t, trangthai: 'cho', taoLuc: Date.now(), khoa: khoaSDT(sdt) }, tr = {}, id = maLichNgauNhien();
+  for (var k in f) tr[k] = veFS(f[k]);
+  nutCho('nutlh', true); bao('Đang đặt lịch...');
+  goiFS('POST', 'lichhen?documentId=' + id, { fields: tr }, function (loi) {
+    if (loi) { nutCho('nutlh', false); LNV.trung = tr0; bao('Chưa đặt được. ' + loi); return; }
+    baoLichMoi(id, t);
+    var x = { trangthai: veFS('xacnhan'), ghichuCS: veFS(''), nguoiXN: veFS(nguoi || 'Nhân viên'), xnLuc: veFS(Date.now()) };
+    var mask = ['trangthai', 'ghichuCS', 'nguoiXN', 'xnLuc'].map(function (k2) { return 'updateMask.fieldPaths=' + k2; }).join('&');
+    goiFS('PATCH', 'lichhen/' + id + '?' + mask + '&currentDocument.exists=true', { fields: x }, function () {
+      du.ma = id;
+      var url = diaChiNhanLich(), xong = function (okSheet) {
+        nutCho('nutlh', false);
+        bao('Đã đặt lịch cho ' + ten + ' lúc ' + docGio(h, m) + ', ' + tenNgay({ t: t }) + ', ' + so + ' người. ' + (okSheet ? 'Lịch đã gửi sang Google Lịch và Google Sheet.' : 'Lịch đã có trong app, nhưng chưa gửi được sang Google Lịch. Bạn báo quản lý.'));
+        ['lhten', 'lhsdt', 'lhgc'].forEach(function (k3) { document.getElementById(k3).value = ''; });
+        taiDSLichNV();
+      };
+      if (!url) return xong(false);
+      var y = new XMLHttpRequest(); y.open('POST', url); y.timeout = 25000; y.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+      y.onload = function () { var kq = null; try { kq = JSON.parse(y.responseText); } catch (e) {} xong(!!(kq && kq.ok)); };
+      y.onerror = y.ontimeout = function () { xong(false); };
+      y.send(JSON.stringify(du));
+    });
+  });
+}
 function xuLyLichNV(id, tt) {
   var gc = document.getElementById('gc-' + id), ghi = gc ? gc.value.trim().slice(0, 200) : '';
   var f = { trangthai: veFS(tt), ghichuCS: veFS(ghi), nguoiXN: veFS((function () { try { return localStorage.getItem('tt_nguoilam') || localStorage.getItem('tt_ten') || ''; } catch (e) { return ''; } })()), xnLuc: veFS(Date.now()) };
