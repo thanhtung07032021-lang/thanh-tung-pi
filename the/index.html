@@ -117,10 +117,12 @@
   table.bangso tr.loi td { background:#FDECEA; }
   /* Máy tính dùng chuột: nút chức năng và tên cột đậm, to hơn; ô tên khách rộng hơn. Điện thoại không đổi */
   @media (min-width: 700px) and (pointer: fine) {
-    body.rong .nvtab .nut { font-size:20px; font-weight:800; min-height:52px; display:flex; align-items:center; justify-content:center; }
+    body.rong .nvtab .nut { font-size:20px; font-weight:800; min-height:52px; display:flex; align-items:center; justify-content:center; background:var(--xanh); color:#fff; }
+    /* Nút của trang đang mở: viền vàng để phân biệt */
+    body.rong .nvtab .nut.chinh { box-shadow:inset 0 0 0 4px #F2C94C; }
     table.bangso select[data-k="tra"] { min-width:125px; }
     table.bangso { min-width:1420px; }
-    table.bangso thead th { font-size:16px; font-weight:800; color:#12392E; padding:8px 5px; }
+    table.bangso thead th { font-size:16px; font-weight:800; background:var(--xanh); color:#fff; padding:8px 5px; }
     table.bangso thead th:nth-child(2) { font-size:19px; min-width:260px; }
     table.bangso input[data-k="ten"] { width:100%; min-width:260px !important; min-height:44px; font-size:18px; font-weight:700; }
   }
