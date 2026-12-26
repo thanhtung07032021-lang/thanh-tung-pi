@@ -361,6 +361,14 @@ function doc() {
 GK.batDoc = function () { DOC = !DOC; if (!DOC) tatNghe(); ve(); };
 GK.go = function () { var o = document.getElementById('gkgo'), v = o ? o.value.trim() : ''; if (!v) { if (o) o.focus(); return; } tatNghe(); GK.nhan(v); };
 GK.docLai = function () { ve(); };
+/* Nút "Nói để ghi khách" trên cùng: đang ở sẵn trang này thì đường dẫn không đổi, bấm sẽ không có gì xảy ra. Nên cho nút mở micro luôn (sửa 26/12/2026). */
+GK.batDau = function () {
+  if (!ST || ST.dang) return;
+  if (ST.xongHet) { ST.xongHet = false; dat('khach'); }
+  if (!GK.coMic()) { ST.cau = 'Máy này chưa nghe được giọng nói. Anh gõ câu vào ô bên dưới, hoặc bấm các nút chọn sẵn. ' + hoi(ST.buoc); return ve(); }
+  if (!MAY) GK.noi();
+  var b = document.getElementById('gkmic'); if (b && b.classList.contains('dangnghe')) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); }
+};
 
 /* ----- Vẽ trang ----- */
 GK.dangMo = function () { return (location.hash || '').indexOf('#/nhanvien/noi') === 0; };
