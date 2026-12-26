@@ -177,8 +177,9 @@ function moTaDV(k) {
 }
 function tongCoSo() {
   var tm = 0, ck = 0; (SOHN || []).forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; });
-  return 'Cả cơ sở hôm nay ' + (SOHN || []).length + ' khách, tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn.';
+  return 'Cả cơ sở hôm nay ' + (SOHN || []).length + ' khách, tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn.' + chuCombo();
 }
+function chuCombo() { var c = (SOHN || []).filter(function (r) { return +r.combo > 0; }); return c.length ? ' Có ' + c.length + ' khách combo: ' + c.map(function (r) { return String(r.ten).replace(/^'/, '') + (r.nv ? ', ' + r.nv + ' làm' : ''); }).join('; ') + '.' : ''; }
 /* Thành tích đội ngũ hôm nay: mọi nhân viên xem được số khách của từng người trong ngày, để biết mình và các bạn. Ngày cũ thì chỉ xem của mình (Thành quả tháng). */
 function bangHomNay() {
   var dem = {}, ds = []; (SOHN || []).forEach(function (r) { var n = String(r.nv || '').trim() || 'Chưa ghi người làm'; dem[n] = (dem[n] || 0) + 1; });

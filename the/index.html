@@ -1801,16 +1801,26 @@ function xoaDongSo(i) {
     veSo(kq); baoNV('Đã xóa dòng của ' + r.ten + ' khỏi sổ.' + (String(r.sdt || '').replace(/\D/g, '').length >= 9 ? ' Nếu khách đã được cộng điểm từ dòng này, bạn vào Tìm khách và bấm Xóa ở dòng cộng điểm.' : ''));
   });
 }
+/* Tổng kết khách combo: nêu rõ từng tên, dịch vụ, người làm, tiền thu thêm (theo lời anh Tùng 26/12/2026). lay(r) trả về tên dịch vụ. */
+function khachCombo(ds, lay) {
+  return ds.map(function (r, i) { return { i: i + 1, ten: String(r.ten || '').replace(/^'/, '').trim(), n: +r.combo || 0, dv: lay(r), nv: String(r.nv || '').trim(), tien: (+r.tm || 0) + (+r.ck || 0) }; }).filter(function (x) { return x.ten && x.n > 0; });
+}
+function htmlCombo(ds, lay, anTien) {
+  var c = khachCombo(ds, lay), so = ds.filter(function (r) { return String(r.ten || '').trim(); }).length;
+  return '<p>Trong đó ' + c.length + ' khách combo đã trả trước, ' + (so - c.length) + ' khách trả tiền.</p>' + (c.length ? '<h2>Khách combo: ' + c.length + '</h2><ul class="gia">' + c.map(function (x) {
+    return '<li><span>Dòng ' + x.i + ': ' + esc(x.ten + (x.dv ? ', ' + x.dv : '') + (x.nv ? ', ' + x.nv + ' làm' : '')) + '</span><b>' + (x.n > 1 ? x.n + ' combo' : '1 combo') + (!anTien && x.tien ? ', thu thêm ' + docTien(x.tien) : '') + '</b></li>'; }).join('') + '</ul>' : '');
+}
+function dvTuGhiChu(r) { return sbTachGhiChu(r.ghichu).dv || ''; }
 function veSo(kq) {
   var o = document.getElementById('dsso'); if (!o) return;
   SO.ds = kq.ds || []; SO.xoaCho = -1; SO.ds.forEach(function (r) { if (+r.tm) r.tm = chuanTien(r.tm); if (+r.ck) r.ck = chuanTien(r.ck); });
   var ds = kq.ds || [], tm = 0, ck = 0; ds.forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; });
-  var nc = ds.filter(function (r) { return +r.combo > 0; }).length;
-  var s = '<h2>Sổ ngày ' + esc(kq.trang) + ': ' + ds.length + ' khách</h2><p>Trong đó ' + nc + ' khách dùng combo đã trả trước, ' + (ds.length - nc) + ' khách trả tiền.</p><p>Tiền mặt ' + docTien(tm) + ', chuyển khoản ' + docTien(ck) + ', cộng ' + docTien(tm + ck) + '.</p>';
-  if (kq.rieng) s = '<h2>Sổ ngày ' + esc(kq.trang) + ', khách của ' + esc(kq.nv || '') + ': ' + ds.length + ' khách</h2><p>Ngày cũ, nhân viên chỉ xem khách của kỹ thuật viên đang chọn ở ô Kỹ thuật viên làm. Muốn xem khách người khác, bạn đổi tên ở ô đó.</p>' + (ds.length ? '<p>Tiền khách của ' + esc(kq.nv || '') + ': ' + docTien(tm + ck) + '.</p>' : '');
-  else if (!laQLSo()) s = '<h2>Sổ ngày ' + esc(kq.trang) + ': ' + ds.length + ' khách</h2><p>Trong đó ' + nc + ' khách dùng combo đã trả trước, ' + (ds.length - nc) + ' khách trả tiền.</p>';
+  var hc = htmlCombo(ds, dvTuGhiChu, !laQLSo() && !kq.rieng);
+  var s = '<h2>Sổ ngày ' + esc(kq.trang) + ': ' + ds.length + ' khách</h2><p>Tiền mặt ' + docTien(tm) + ', chuyển khoản ' + docTien(ck) + ', cộng ' + docTien(tm + ck) + '.</p>' + hc;
+  if (kq.rieng) s = '<h2>Sổ ngày ' + esc(kq.trang) + ', khách của ' + esc(kq.nv || '') + ': ' + ds.length + ' khách</h2><p>Ngày cũ, nhân viên chỉ xem khách của kỹ thuật viên đang chọn ở ô Kỹ thuật viên làm. Muốn xem khách người khác, bạn đổi tên ở ô đó.</p>' + (ds.length ? '<p>Tiền khách của ' + esc(kq.nv || '') + ': ' + docTien(tm + ck) + '.</p>' + hc : '');
+  else if (!laQLSo()) s = '<h2>Sổ ngày ' + esc(kq.trang) + ': ' + ds.length + ' khách</h2>' + hc;
   if (!laQLSo()) s += '<p>' + CHU_QUYEN_SO + '</p>';
-  s += ds.length ? '<ul class="buoi">' + ds.map(function (r, i) {
+  s += ds.length ? '<h2>Danh sách khách</h2><ul class="buoi">' + ds.map(function (r, i) {
     var dv = SO_DV_THEM.filter(function (d) { return +r[d[0]]; }).map(function (d) { return d[1] + (+r[d[0]] > 1 ? ' ' + r[d[0]] + ' lần' : ''); }).join(', ');
     return '<li><span>' + (i + 1) + '. ' + esc(r.ten + (dv ? ', ' + dv : '') + (r.nv ? ', ' + r.nv + ' làm' : '') + (r.ghichu ? ', ghi chú: ' + r.ghichu : '')) + '</span><b>' + docTien((+r.tm || 0) + (+r.ck || 0)) + ((+r.tm && +r.ck) ? ', trả cả hai' : (+r.ck ? ', chuyển khoản' : (+r.tm ? ', tiền mặt' : ''))) + '</b>' +
       (suaDuoc(r) ? '<button class="nut phu" type="button" onclick="suaDongSo(' + i + ')">Sửa dòng của ' + esc(r.ten) + '</button>' : '') + (laQLSo() ? '<button class="nut do" id="xso' + i + '" type="button" onclick="xoaDongSo(' + i + ')">Xóa dòng của ' + esc(r.ten) + '</button>' : '') + '</li>';
@@ -1941,6 +1951,8 @@ function sbO(i, k, r) {
   if (k === 'them') return sbOThem(i, r);
   if (k === 'dv') { var ds = sbDichVu(), co = !v || ds.some(function (d) { return d[0] === v; }); return '<select data-i="' + i + '" data-k="dv" aria-label="Dịch vụ, ' + n + '"><option value="">Chọn dịch vụ</option>' + ds.map(function (d) { return '<option value="' + esc(d[0]) + '"' + (d[0] === v ? ' selected' : '') + '>' + esc(d[0] + ', ' + d[1]) + '</option>'; }).join('') + (co ? '' : '<option selected value="' + esc(v) + '">' + esc(v) + '</option>') + '</select>'; }
   if (k === 'nv') { var dk = dsTenNV().slice(); if (v && dk.indexOf(v) < 0) dk.push(v); return '<select class="chonnguoi" data-i="' + i + '" data-k="nv" aria-label="Kỹ thuật viên, ' + n + '"><option value="">Chọn</option>' + dk.map(function (t) { return '<option' + (t === v ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>'; }
+  /* Combo: ô chọn thay cho gõ số; bấm phím 1 là chọn combo. */
+  if (k === 'combo') { var cb = +v > 0 ? v : ''; return '<select data-i="' + i + '" data-k="combo" aria-label="Combo, ' + n + '"><option value="">Không</option><option value="1"' + (cb === '1' ? ' selected' : '') + '>1 combo</option>' + (cb && cb !== '1' ? '<option selected value="' + esc(cb) + '">' + esc(cb) + ' combo</option>' : '') + '</select>'; }
   var dv = null; SO_DV.forEach(function (d) { if (d[0] === k) dv = d[1]; });
   if (dv) return '<input class="so" data-i="' + i + '" data-k="' + k + '" type="number" inputmode="numeric" min="0" max="9" aria-label="' + dv + ', ' + n + '" value="' + esc(v) + '">';
   var nhan = { ten: 'Tên khách', tm: 'Tiền mặt nghìn đồng', ck: 'Chuyển khoản nghìn đồng', sdt: 'Số điện thoại', ghichu: 'Ghi chú' }[k];
@@ -1959,13 +1971,13 @@ function sbVe(giuO) {
 }
 function sbTong() {
   var o = document.getElementById('sbtong'); if (!o) return;
-  var tm = 0, ck = 0, so = 0, nc = 0, theo = {};
-  SB.ds.forEach(function (r) { if (!String(r.ten).trim()) return; so++; if (+r.combo > 0) nc++; var a = +r.tm || 0, c = +r.ck || 0; tm += a; ck += c; var n = r.nv || 'Chưa chọn kỹ thuật viên'; theo[n] = theo[n] || { so: 0, tien: 0 }; theo[n].so++; theo[n].tien += a + c; });
+  var tm = 0, ck = 0, so = 0, theo = {}, hc = htmlCombo(SB.ds, function (r) { return r.dv; }, !laQLSo() && !SB.rieng);
+  SB.ds.forEach(function (r) { if (!String(r.ten).trim()) return; so++; var a = +r.tm || 0, c = +r.ck || 0; tm += a; ck += c; var n = r.nv || 'Chưa chọn kỹ thuật viên'; theo[n] = theo[n] || { so: 0, tien: 0, cb: 0 }; theo[n].so++; if (+r.combo > 0) theo[n].cb++; theo[n].tien += a + c; });
   var ql = laQLSo(), nn = sbNgay().slice(8, 10) + '/' + sbNgay().slice(5, 7);
-  if (SB.rieng) { o.innerHTML = '<h2>Ngày ' + nn + ', khách của ' + esc(SB.rieng) + ': ' + so + ' khách</h2><p>Tiền khách của ' + esc(SB.rieng) + ': ' + docTien(tm + ck) + '.</p><p>Ngày cũ, nhân viên chỉ xem khách của kỹ thuật viên đang chọn ở ô phía trên bảng.</p>'; return; }
-  if (!ql) { o.innerHTML = '<h2>Tổng ngày ' + nn + ': ' + so + ' khách</h2><p>Trong đó ' + nc + ' khách dùng combo đã trả trước, ' + (so - nc) + ' khách trả tiền.</p><h2>Theo từng kỹ thuật viên</h2>' + (Object.keys(theo).length ? '<ul class="gia">' + Object.keys(theo).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (n) { return '<li><span>' + esc(n) + '</span><b>' + theo[n].so + ' khách</b></li>'; }).join('') + '</ul>' : '<p>Chưa có khách.</p>') + '<p>Tổng tiền cả ngày chỉ quản lý xem.</p>'; return; }
-  o.innerHTML = '<h2>Tổng ngày ' + nn + ': ' + so + ' khách</h2><p>Trong đó ' + nc + ' khách dùng combo đã trả trước, ' + (so - nc) + ' khách trả tiền.</p><p>Tiền mặt ' + docTien(tm) + ', chuyển khoản ' + docTien(ck) + ', cộng ' + docTien(tm + ck) + '.</p>' +
-    '<h2>Theo từng kỹ thuật viên</h2>' + (Object.keys(theo).length ? '<ul class="gia">' + Object.keys(theo).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (n) { return '<li><span>' + esc(n) + ': ' + theo[n].so + ' khách</span><b>' + docTien(theo[n].tien) + '</b></li>'; }).join('') + '</ul>' : '<p>Chưa có khách.</p>');
+  if (SB.rieng) { o.innerHTML = '<h2>Ngày ' + nn + ', khách của ' + esc(SB.rieng) + ': ' + so + ' khách</h2><p>Tiền khách của ' + esc(SB.rieng) + ': ' + docTien(tm + ck) + '.</p>' + hc + '<p>Ngày cũ, nhân viên chỉ xem khách của kỹ thuật viên đang chọn ở ô phía trên bảng.</p>'; return; }
+  if (!ql) { o.innerHTML = '<h2>Tổng ngày ' + nn + ': ' + so + ' khách</h2>' + hc + '<h2>Theo từng kỹ thuật viên</h2>' + (Object.keys(theo).length ? '<ul class="gia">' + Object.keys(theo).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (n) { return '<li><span>' + esc(n) + '</span><b>' + theo[n].so + ' khách' + (theo[n].cb ? ', có ' + theo[n].cb + ' combo' : '') + '</b></li>'; }).join('') + '</ul>' : '<p>Chưa có khách.</p>') + '<p>Tổng tiền cả ngày chỉ quản lý xem.</p>'; return; }
+  o.innerHTML = '<h2>Tổng ngày ' + nn + ': ' + so + ' khách</h2><p>Tiền mặt ' + docTien(tm) + ', chuyển khoản ' + docTien(ck) + ', cộng ' + docTien(tm + ck) + '.</p>' + hc +
+    '<h2>Theo từng kỹ thuật viên</h2>' + (Object.keys(theo).length ? '<ul class="gia">' + Object.keys(theo).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (n) { return '<li><span>' + esc(n) + ': ' + theo[n].so + ' khách' + (theo[n].cb ? ', có ' + theo[n].cb + ' combo' : '') + '</span><b>' + docTien(theo[n].tien) + '</b></li>'; }).join('') + '</ul>' : '<p>Chưa có khách.</p>');
 }
 function sbThemDong(focus) {
   SB.ds.push(sbDongMoi()); var b = document.getElementById('sbthan'); if (!b) return;
