@@ -1896,7 +1896,7 @@ var SB_COT = ['ten', 'dv', 'them', 'combo', 'nv', 'tm', 'ck', 'sdt', 'ghichu'];
 /* Ô Dịch vụ thêm: một ô gọn, bấm vào mới sổ danh sách. Chọn món thì cộng, chọn lại món có dấu tích thì bỏ. Vẫn lưu vào từng cột cũ trên Google Sheet. */
 function sbOThem(i, r) {
   var chu = SB_THEM.filter(function (d) { return +r[d[0]] > 0; }).map(function (d) { return d[1] + (+r[d[0]] > 1 ? ' x' + r[d[0]] : ''); }).join(', ');
-  return '<select data-i="' + i + '" data-k="them" title="' + chu + '" aria-label="Dịch vụ thêm, dòng ' + (i + 1) + (chu ? ', đã chọn ' + chu : '') + '"><option value="">' + (chu || 'Dịch vụ thêm') + '</option>' +
+  return '<select data-i="' + i + '" data-k="them" title="' + chu + '" aria-label="Dịch vụ thêm, dòng ' + (i + 1) + (chu ? ', đã chọn ' + chu : '') + '"><option value="">' + (chu || 'Chọn') + '</option>' +
     SB_THEM.map(function (d) { var co = +r[d[0]] > 0; return '<option value="' + d[0] + '">' + (co ? '✓ ' : '') + d[1] + (GIA_LAM_THEM[d[0]] ? ', ' + GIA_LAM_THEM[d[0]] : '') + (co ? ', bấm để bỏ' : '') + '</option>'; }).join('') + '</select>';
 }
 function sbThemMon(i, k, d) {
@@ -1943,7 +1943,7 @@ function trangSoBang() {
 }
 function sbNgay() { var e = document.getElementById('sbngay'); return e ? e.value : soNgayISO(0); }
 function sbBao(t) { var b = document.getElementById('sbtb'); if (b) b.textContent = t; }
-function sbDongMoi() { var nv = nguoiMacDinh(); var r = { dong: 0, ten: '', dv: '', nv: nv, tra: 'tm', tm: '', ck: '', sdt: '', ghichu: '', _ban: 0, tt: 'Dòng mới' }; SO_DV.forEach(function (d) { r[d[0]] = ''; }); return r; }
+function sbDongMoi() { var nv = nguoiMacDinh(); var r = { dong: 0, ten: '', dv: '', nv: nv, tra: 'tm', tm: '', ck: '', sdt: '', ghichu: '', _ban: 0, tt: '' }; SO_DV.forEach(function (d) { r[d[0]] = ''; }); return r; }
 function sbTuSo(x) {
   var g = sbTachGhiChu(x.ghichu), r = { ghiboi: x.ghiboi || '', dong: x.dong, ten: x.ten || '', dv: g.dv, nv: x.nv || '', tra: (+x.ck && !(+x.tm)) ? 'ck' : 'tm', dichvu: +x.dichvu || 0, tm: chuanTien(x.tm) || '', ck: chuanTien(x.ck) || '', sdt: String(x.sdt || '').replace(/\D/g, ''), ghichu: g.ghichu, diachi: x.diachi || '', namsinh: x.namsinh || '', benhly: x.benhly || '', _ban: 0, tt: 'Đã lưu' };
   SO_DV.forEach(function (d) { r[d[0]] = +x[d[0]] || ''; }); return r;
@@ -1951,10 +1951,10 @@ function sbTuSo(x) {
 function sbO(i, k, r) {
   var n = 'dòng ' + (i + 1), v = r[k] == null ? '' : String(r[k]);
   if (k === 'them') return sbOThem(i, r);
-  if (k === 'dv') { var ds = sbDichVu(), co = !v || ds.some(function (d) { return d[0] === v; }); return '<select data-i="' + i + '" data-k="dv" aria-label="Dịch vụ, ' + n + '"><option value="">Chọn dịch vụ</option>' + ds.map(function (d) { return '<option value="' + esc(d[0]) + '"' + (d[0] === v ? ' selected' : '') + '>' + esc(d[0] + ', ' + d[1]) + '</option>'; }).join('') + (co ? '' : '<option selected value="' + esc(v) + '">' + esc(v) + '</option>') + '</select>'; }
+  if (k === 'dv') { var ds = sbDichVu(), co = !v || ds.some(function (d) { return d[0] === v; }); return '<select data-i="' + i + '" data-k="dv" aria-label="Dịch vụ, ' + n + '"><option value="">Chọn</option>' + ds.map(function (d) { return '<option value="' + esc(d[0]) + '"' + (d[0] === v ? ' selected' : '') + '>' + esc(d[0] + ', ' + d[1]) + '</option>'; }).join('') + (co ? '' : '<option selected value="' + esc(v) + '">' + esc(v) + '</option>') + '</select>'; }
   if (k === 'nv') { var dk = dsTenNV().slice(); if (v && dk.indexOf(v) < 0) dk.push(v); return '<select class="chonnguoi" data-i="' + i + '" data-k="nv" aria-label="Kỹ thuật viên, ' + n + '"><option value="">Chọn</option>' + dk.map(function (t) { return '<option' + (t === v ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>'; }
   /* Combo: ô chọn thay cho gõ số; bấm phím 1 là chọn combo. */
-  if (k === 'combo') { var cb = +v > 0 ? v : ''; return '<select data-i="' + i + '" data-k="combo" aria-label="Combo, ' + n + '"><option value="">Không</option><option value="1"' + (cb === '1' ? ' selected' : '') + '>1 combo</option>' + (cb && cb !== '1' ? '<option selected value="' + esc(cb) + '">' + esc(cb) + ' combo</option>' : '') + '</select>'; }
+  if (k === 'combo') { var cb = +v > 0 ? v : ''; return '<select data-i="' + i + '" data-k="combo" aria-label="Combo, ' + n + '"><option value="">Chọn</option><option value="1"' + (cb === '1' ? ' selected' : '') + '>1 combo</option>' + (cb && cb !== '1' ? '<option selected value="' + esc(cb) + '">' + esc(cb) + ' combo</option>' : '') + '</select>'; }
   var dv = null; SO_DV.forEach(function (d) { if (d[0] === k) dv = d[1]; });
   if (dv) return '<input class="so" data-i="' + i + '" data-k="' + k + '" type="number" inputmode="numeric" min="0" max="9" aria-label="' + dv + ', ' + n + '" value="' + esc(v) + '">';
   var nhan = { ten: 'Tên khách', tm: 'Tiền mặt nghìn đồng', ck: 'Chuyển khoản nghìn đồng', sdt: 'Số điện thoại', ghichu: 'Ghi chú' }[k];
@@ -1964,7 +1964,7 @@ function sbO(i, k, r) {
 function sbVeDong(i) {
   var r = SB.ds[i], khoa = r.dong && !suaDuoc(r);
   return '<tr id="sbd' + i + '"' + (/Chưa/.test(r.tt) ? ' class="loi"' : '') + '><th scope="row">' + (i + 1) + '</th>' + SB_COT.map(function (k) { var o = sbO(i, k, r); if (khoa) o = o.replace(/<(input|select) /g, '<$1 disabled '); return '<td>' + o + '</td>'; }).join('') +
-    '<td class="tt" id="sbt' + i + '">' + esc(khoa && r.tt === 'Đã lưu' ? 'Đã lưu, chỉ quản lý sửa' : (r.tt || '')) + '</td><td>' + (r.dong && laQLSo() ? '<button class="nut do" style="min-height:38px;padding:4px 8px;margin:0" type="button" id="sbx' + i + '" onclick="sbXoa(' + i + ')">Xóa dòng ' + (i + 1) + '</button>' : '') + '</td></tr>';
+    '<td class="tt" id="sbt' + i + '">' + esc(khoa && r.tt === 'Đã lưu' ? 'Đã lưu, chỉ quản lý sửa' : (r.tt || '')) + '</td><td>' + (conXoa(r) ? '<button class="nut do" style="min-height:38px;padding:4px 8px;margin:0" type="button" id="sbx' + i + '" onclick="sbXoa(' + i + ')">Xóa dòng ' + (i + 1) + '</button>' : '') + '</td></tr>';
 }
 function sbVe(giuO) {
   var b = document.getElementById('sbthan'); if (!b) return;
@@ -2001,6 +2001,7 @@ function taiSoBang(lang) {
   });
   if (!SB.hen) SB.hen = setInterval(function () {
     if (!document.getElementById('sbthan')) { clearInterval(SB.hen); SB.hen = null; return; }
+    sbAnXoa();
     if (document.visibilityState !== 'visible') return;
     var b2 = document.getElementById('sbthan'), dangGo = b2.contains(document.activeElement);
     var ban = SB.ds.some(function (r) { return r._ban; }) || Object.keys(SB.dang).some(function (k) { return SB.dang[k]; });
@@ -2092,19 +2093,35 @@ function sbLuu(i) {
     r.dong = kq.dong || r.dong;
     var tr = document.getElementById('sbd' + i), cx = tr && tr.lastElementChild;
     if (moi) r._vua = Date.now();
-    if (cx && !cx.querySelector('button') && laQLSo()) cx.innerHTML = '<button class="nut do" style="min-height:38px;padding:4px 8px;margin:0" type="button" id="sbx' + i + '" onclick="sbXoa(' + i + ')">Xóa dòng ' + (i + 1) + '</button>';
+    r.luuLuc = r.luuLuc || Date.now(); if (cx && !cx.querySelector('button') && conXoa(r)) cx.innerHTML = '<button class="nut do" style="min-height:38px;padding:4px 8px;margin:0" type="button" id="sbx' + i + '" onclick="sbXoa(' + i + ')">Xóa dòng ' + (i + 1) + '</button>';
     sbDatTT(i, 'Đã lưu'); sbTong();
     if (moi) {
       if (i === SB.ds.length - 1) sbThemDong(false);
-      congDiemTuSo(du, du.nv, function (tin) { sbDatTT(i, 'Đã lưu. ' + tin); sbBao('Đã lưu ' + du.ten + '. ' + tin); });
+      congDiemTuSo(du, du.nv, function (tin) { sbDatTT(i, 'Đã lưu'); sbBao('Đã lưu ' + du.ten + '. ' + tin); });
     } else sbBao('Đã lưu sửa dòng của ' + du.ten + '. Sửa dòng không cộng hay trừ điểm.');
     if (r._lai) { r._lai = 0; r._ban = 1; sbLuu(i); }
   });
 }
 function sbHai(i) { var r = SB.ds[i]; if (!r) return; r._hai = r.tm + '/' + r.ck; r._ban = 1; sbLuu(i); }
+/* Nút Xóa trong bảng chỉ hiện 15 phút đầu kể từ lúc ghi dòng, rồi tự mất để khỏi bấm nhầm (theo lời anh Tùng 26/12/2026).
+   Quá 15 phút mà cần xóa thì quản lý vào trang Sổ khách hôm nay. */
+var XOA_TRONG = 15 * 60000;
+function lucGhi(r) {
+  var m = /^Ghi bởi \S+ lúc (\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)/.exec(String(r.ghiboi || ''));
+  return m ? Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4] - 7, +m[5]) : (r.luuLuc || 0);
+}
+function conXoa(r) { return !!(r.dong && laQLSo() && Date.now() - lucGhi(r) < XOA_TRONG); }
+function sbAnXoa() {
+  SB.ds.forEach(function (r, i) {
+    var b = document.getElementById('sbx' + i); if (!b || conXoa(r)) return;
+    if (document.activeElement === b) { var o = document.querySelector('#sbd' + i + ' [data-k="ten"]'); if (o) o.focus(); }
+    b.remove(); if (SB.xoaCho === i) SB.xoaCho = -1;
+  });
+}
 function sbXoa(i) {
   var r = SB.ds[i]; if (!r || !r.dong) return;
   if (!laQLSo()) { sbBao('Chỉ quản lý được xóa dòng trong sổ. Bạn nhờ quản lý xóa giúp.'); return; }
+  if (!conXoa(r)) { sbAnXoa(); sbBao('Dòng này ghi đã quá 15 phút. Cần xóa thì quản lý vào Sổ khách hôm nay.'); return; }
   if (SB.xoaCho !== i) { SB.xoaCho = i; var b = document.getElementById('sbx' + i); if (b) { b.textContent = 'Bấm lần nữa để xóa ' + (r.ten || 'dòng ' + (i + 1)); b.focus(); } return; }
   SB.xoaCho = -1; nutCho('sbx' + i, true);
   soGoi('POST', { lenh: 'xoa', ngay: SB.ngay || sbNgay(), dong: r.dong, ten: r.ten }, function (loi) {
