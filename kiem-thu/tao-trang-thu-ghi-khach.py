@@ -75,13 +75,22 @@ goiFS = function (kieu, duong, du, xong) {
     if (kieu === 'POST' && m) { var l = { id: m[1] }; for (var k in du.fields) { var v = du.fields[k]; l[k] = 'integerValue' in v ? +v.integerValue : v.stringValue; } _lich.push(l); return xong(null, {}); }
     var m2 = /lichhen[/]([A-Za-z0-9]+)[?]/.exec(duong);
     if (kieu === 'PATCH' && m2) { _lich.forEach(function (l) { if (l.id === m2[1]) for (var k in du.fields) { var v = du.fields[k]; l[k] = 'integerValue' in v ? +v.integerValue : v.stringValue; } }); return xong(null, {}); }
-    var mk = /^(ktv|nhanvien)[/]([^?]+)/.exec(duong), bo = mk ? (mk[1] === 'ktv' ? _ktvG : _nvG) : null;
+    var mk = /^(ktv|nhanvien|dnnv)[/]([^?]+)/.exec(duong), bo = mk ? (mk[1] === 'ktv' ? _ktvG : mk[1] === 'dnnv' ? _dnGia : _nvG) : null;
+    if (kieu === 'GET' && mk) { var g0 = bo[decodeURIComponent(mk[2])]; return g0 ? xong(null, { fields: goiTruong(g0) }) : xong('Không tìm thấy.', null, 404); }
     if (kieu === 'GET' && /^(ktv|nhanvien)[?]/.test(duong)) { var b2 = /^ktv/.test(duong) ? _ktvG : _nvG; return xong(null, { documents: Object.keys(b2).map(function (k) { return { name: 'x/' + k, fields: goiTruong(b2[k]) }; }) }); }
-    if (kieu === 'PATCH' && mk) { var key = decodeURIComponent(mk[2]); if (/exists=false/.test(duong) && bo[key]) return xong('Dữ liệu vừa thay đổi.', null, 409); var o = {}; for (var k3 in du.fields) o[k3] = tuFS(du.fields[k3]); bo[key] = o; return xong(null, {}); }
+    if (kieu === 'PATCH' && mk) { var key = decodeURIComponent(mk[2]); if (/exists=false/.test(duong) && bo[key]) return xong('Dữ liệu vừa thay đổi.', null, 409); var o = /updateMask/.test(duong) && bo[key] ? bo[key] : {}; for (var k3 in du.fields) o[k3] = tuFS(du.fields[k3]); bo[key] = o; return xong(null, {}); }
     if (kieu === 'DELETE' && mk) { delete bo[decodeURIComponent(mk[2])]; return xong(null, {}); }
     xong(null, {});
   }, 150);
 };
+var _dnGia = {}, _tkGia = {}, _tkCuoi = '';
+/* Tài khoản đăng nhập giả: tạo, đổi tên hiển thị, đăng nhập chỉ trong bộ nhớ trang thử, không tạo tài khoản Firebase thật. */
+goiFB = function (lenh, du, xong) { setTimeout(function () {
+  if (lenh === 'signUp') { if (_tkGia[du.email]) return xong('Email này đã có tài khoản. Bạn chọn Đăng nhập.'); var uid = 'u' + Math.random().toString(36).slice(2, 10); _tkGia[du.email] = { mk: du.password, uid: uid }; _tkCuoi = du.email; return xong(null, { idToken: 'gia', localId: uid, refreshToken: 'gia' }); }
+  if (lenh === 'update') { if (_tkCuoi && _tkGia[_tkCuoi]) _tkGia[_tkCuoi].dn = du.displayName; return xong(null, {}); }
+  if (lenh === 'signInWithPassword') { var t = _tkGia[du.email]; if (!t || t.mk !== du.password) return xong('Email hoặc mật khẩu chưa đúng.'); return xong(null, { email: du.email, displayName: t.dn || '', refreshToken: 'gia' }); }
+  xong('Trang thử không đăng nhập thật.'); }, 150); };
+docCongKhai = function (duong, xong) { setTimeout(function () { var m = /^dnnv[/](.+)$/.exec(duong), v = m && _dnGia[m[1]]; if (!v) return xong('khong'); xong(null, { fields: goiTruong(v) }); }, 150); };
 var _ktvG = { hien: { ten: 'Hiển', sdt: '0900000011', ngayThem: '01/12/2026' }, sinh: { ten: 'Sinh', ngayThem: '01/12/2026' } }, _nvG = {};
 congDiemTuSo = function (du, nv, xong) { xong('Trang thử nên không cộng điểm.'); };
 veTrang();

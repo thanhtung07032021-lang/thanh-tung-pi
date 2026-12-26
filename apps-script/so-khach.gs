@@ -44,7 +44,12 @@ function laNhanVien(tok) {
   if (r.getResponseCode() !== 200) return '';
   var u = (JSON.parse(r.getContentText()).users || [])[0]; if (!u) return '';
   var ok = u.localId === CHU_UID, ql = ok;
-  if (!ok && u.email && u.emailVerified === true) {
+  // Bản 3.8: tài khoản nhân viên đăng nhập bằng số điện thoại và mã 6 số (không có email thật). Chỉ nhận khi hồ sơ nhanvien ghi đúng uid.
+  if (!ok && u.email && /^nv\d{9,11}\.\d{1,3}@thanhtung07032021-lang\.github\.io$/.test(String(u.email).toLowerCase())) {
+    var f2 = UrlFetchApp.fetch(FS + 'nhanvien/' + encodeURIComponent(String(u.email).toLowerCase()), { headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true });
+    if (f2.getResponseCode() === 200) { try { var fl2 = JSON.parse(f2.getContentText()).fields || {}; ok = !!(fl2.uid && fl2.uid.stringValue === u.localId); } catch (e) { ok = false; } }
+    ql = false;
+  } else if (!ok && u.email && u.emailVerified === true) {
     var f = UrlFetchApp.fetch(FS + 'nhanvien/' + encodeURIComponent(String(u.email).toLowerCase()), { headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true });
     ok = f.getResponseCode() === 200;
     if (ok) { try { var fl = JSON.parse(f.getContentText()).fields || {}; ql = !!(fl.vaiTro && fl.vaiTro.stringValue === 'quantri'); } catch (e) { ql = false; } }
