@@ -1,5 +1,5 @@
 /**
- * Sổ khách Thanh Tùng (bản 3.8) - nhận dữ liệu từ Màn hình nhân viên (app và web), ghi vào Google Sheet sổ khách.
+ * Sổ khách Thanh Tùng (bản 3.8.2) - nhận dữ liệu từ Màn hình nhân viên (app và web), ghi vào Google Sheet sổ khách.
  * Chỉ nhận khi người gửi là nhân viên đã xác nhận email hoặc chủ cơ sở (kiểm bằng Firebase).
  * Mọi yêu cầu đi bằng POST, mã đăng nhập nằm trong nội dung, không nằm trong địa chỉ web.
  * lenh: 'doc' đọc sổ một ngày; 'xoa' xóa một dòng; không có lenh là ghi mới hoặc sửa dòng (có dong).
@@ -7,7 +7,8 @@
  *   Nhân viên đọc sổ hôm nay thì thấy cả ngày; đọc ngày cũ thì chỉ nhận dòng của kỹ thuật viên gửi kèm (nv), không có đường dẫn Sheet.
  * Bản 3.8: dòng ghi mới có bao = 1 (từ trang Nói để ghi khách) thì gửi một thư báo vào Gmail của chủ.
  * Bản 3.8.1: thư báo nhờ dự án "Nhận lịch app Thanh Tùng" gửi giùm (dự án đó đã có quyền gửi thư), nên dự án này không cần quyền gửi thư.
- *   Cần khóa KHOA_BAO_THU trong Cài đặt dự án > Thuộc tính tập lệnh của CẢ HAI dự án, giống nhau. Khóa không ghi vào tệp này. Chưa có khóa thì bỏ qua thư, sổ vẫn ghi.
+ * Bản 3.8.2: không cần khóa. Sổ khách chỉ báo cho Nhận lịch ngày và số dòng vừa ghi; Nhận lịch tự đọc dòng đó trong sổ rồi gửi thư.
+ *   Để Nhận lịch tìm được tệp của các tháng sau, Sổ khách ghi tháng và mã tệp vào trang ẩn _SoThang của tệp mẫu tháng 12/2026.
  * Mỗi tháng một file: tháng mới chưa có file thì tự chép từ file tháng 12/2026 và xóa dữ liệu cũ.
  *
  * Bản chép lưu trong kho. Bản đang chạy nằm trong dự án Apps Script "So khach Thanh Tung ban 3.6" trên Drive của chủ cơ sở.
@@ -66,11 +67,12 @@ function laNhanVien(tok) {
 function fileThang(ym) {
   if (ym === THANG_MAU) return SpreadsheetApp.openById(SO_MAU);
   var p = PropertiesService.getScriptProperties(), id = p.getProperty('so_' + ym);
-  if (id) return SpreadsheetApp.openById(id);
+  if (id) { danhMucSo(ym, id); return SpreadsheetApp.openById(id); }
   var y = +ym.slice(0, 4), m = +ym.slice(5, 7), mm = ('0' + m).slice(-2);
   var mau = DriveApp.getFileById(SO_MAU);
   var moi = mau.makeCopy('Sổ khách tháng ' + mm + '-' + y + ' - Thanh Tùng');
   var ss = SpreadsheetApp.openById(moi.getId());
+  var dmCu = ss.getSheetByName(TRANG_DANH_MUC); if (dmCu) ss.deleteSheet(dmCu); // trang danh mục chỉ nằm ở tệp mẫu
   var soNgay = new Date(y, m, 0).getDate();
   ss.getSheets().forEach(function (sh) {
     var t = sh.getName(), g = /^(\d\d)\.\d\d$/.exec(t);
@@ -88,7 +90,27 @@ function fileThang(ym) {
     tk.getRange('A3:A33').setValues(nhan);
   }
   p.setProperty('so_' + ym, moi.getId());
+  danhMucSo(ym, moi.getId());
   return ss;
+}
+
+/* Bản 3.8.2: ghi tháng và mã tệp sổ vào trang ẩn _SoThang của tệp mẫu, để dự án Nhận lịch đọc được khi gửi thư báo. Lỗi thì bỏ qua. */
+var TRANG_DANH_MUC = '_SoThang';
+function danhMucSo(ym, id) {
+  try {
+    var c = CacheService.getScriptCache(), k = 'dm_' + ym;
+    if (c.get(k) === id) return;
+    var mau = SpreadsheetApp.openById(SO_MAU), dm = mau.getSheetByName(TRANG_DANH_MUC);
+    if (!dm) { dm = mau.insertSheet(TRANG_DANH_MUC); dm.getRange('A1:B1').setValues([['Tháng', 'Mã tệp sổ khách (Sổ khách tự ghi, không sửa tay)']]); dm.hideSheet(); }
+    var v = dm.getRange('A1:B200').getValues(), co = -1, trong = -1;
+    for (var i = 1; i < v.length; i++) {
+      if (String(v[i][0]).replace(/^'/, '').trim() === ym) { co = i; break; }
+      if (trong < 0 && !String(v[i][0]).trim()) trong = i;
+    }
+    if (co >= 0) { if (String(v[co][1]).trim() !== id) dm.getRange(co + 1, 2).setValue(id); }
+    else if (trong >= 0) dm.getRange(trong + 1, 1, 1, 2).setValues([["'" + ym, id]]);
+    c.put(k, id, 21600);
+  } catch (e) {}
 }
 
 function trangNgay(iso) {
@@ -104,31 +126,15 @@ function docNgay(sh) {
   return ds;
 }
 
-/* Bản 3.8.1: thư báo khách mới cho chủ, nhờ dự án Nhận lịch gửi (lenh 'baothu', kèm khóa KHOA_BAO_THU). Gửi lỗi thì bỏ qua, sổ vẫn ghi xong. */
-function baoChu(t, hang, ds, nguoi, luc) {
+/* Bản 3.8.2: báo cho dự án Nhận lịch ngày và số dòng vừa ghi. Nhận lịch tự đọc dòng trong sổ rồi gửi thư cho chủ. Gọi lỗi thì bỏ qua, sổ vẫn ghi. */
+function baoChu(ngay, dong) {
   try {
-    var o = {}; COT.forEach(function (c, i) { o[c] = hang[i]; });
-    var tien = (+o.tm || 0) + (+o.ck || 0), tm = 0, ck = 0, cua = 0;
-    ds.forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; if (String(r.nv).trim() === String(o.nv).trim()) cua++; });
-    var them = [['giachoi', 'giác hơi'], ['dsh', 'điện sinh học'], ['dienxung', 'điện xung'], ['gtm', 'chạy giãn tĩnh mạch']]
-      .filter(function (x) { return +o[x[0]]; }).map(function (x) { return x[1] + (+o[x[0]] > 1 ? ' ' + o[x[0]] + ' lần' : ''); });
-    var ten = String(o.ten).replace(/^'/, ''), dv = String(o.ghichu || '').replace(/^'/, '');
-    var tieuDe = 'Sổ khách ' + t.ten + ': ' + ten + ', ' + (o.nv || 'không ghi người làm') + ' làm, ' + tien + ' nghìn';
-    var tho = [
-      'Khách mới vừa ghi vào sổ ngày ' + t.ten + ', lúc ' + luc + '.', '',
-      'Khách: ' + ten,
-      'Dịch vụ: ' + (dv || 'không ghi') + (them.length ? ', làm thêm ' + them.join(', ') : '') + (+o.combo ? ', khách combo' : ''),
-      'Người làm: ' + (o.nv || 'không ghi'),
-      'Tiền: ' + tien + ' nghìn' + (+o.ck && +o.tm ? ' (tiền mặt ' + o.tm + ', chuyển khoản ' + o.ck + ')' : +o.ck ? ', chuyển khoản' : tien ? ', tiền mặt' : ''),
-      'Ghi bởi tài khoản: ' + nguoi, '',
-      'Cả ngày đến giờ: ' + ds.length + ' khách, tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn.',
-      'Khách của ' + (o.nv || 'người này') + ' hôm nay: ' + cua + '.', '',
-      'Sổ ngày ' + t.ten + ': ' + t.ss.getUrl() + '#gid=' + t.sh.getSheetId()
-    ].join('\n');
-    var khoa = PropertiesService.getScriptProperties().getProperty('KHOA_BAO_THU');
-    if (!khoa) return;
+    if (/^\d{4}-\d\d$/.test(ngay.slice(0, 7)) && ngay.slice(0, 7) !== THANG_MAU) {
+      var id = PropertiesService.getScriptProperties().getProperty('so_' + ngay.slice(0, 7));
+      if (id) danhMucSo(ngay.slice(0, 7), id);
+    }
     UrlFetchApp.fetch(NHAN_LICH, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      payload: JSON.stringify({ lenh: 'baothu', khoa: khoa, tieude: tieuDe, noidung: tho }) });
+      payload: JSON.stringify({ lenh: 'baothu', ngay: ngay, dong: dong }) });
   } catch (e) {}
 }
 
@@ -193,7 +199,7 @@ function doPost(e) {
     o2.setNote((cu ? cu + '\n' : '') + (d.dong ? 'Sửa bởi ' : 'Ghi bởi ') + nguoi + ' lúc ' + luc);
     SpreadsheetApp.flush();
     var dsMoi = docNgay(sh);
-    if (!d.dong && +d.bao === 1) baoChu(t, hang, dsMoi, nguoi, luc);
+    if (!d.dong && +d.bao === 1) baoChu(d.ngay, dong);
     if (!LA_QL && d.ngay < homNay) {
       var minh2 = String(d.nv || '').trim().toLowerCase();
       return traVe({ ok: true, dong: dong, trang: t.ten, rieng: 1, ds: dsMoi.filter(function (r) { return minh2 && String(r.nv).trim().toLowerCase() === minh2; }) });
