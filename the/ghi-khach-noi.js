@@ -58,6 +58,30 @@ GKH.timKTV = function (t, ds) {
   });
   return kq;
 };
+/* Máy nghe hay viết lệch tên người làm ("Sinh" thành "xinh", "Hiển" thành "hiện"). Chỉ dùng ở bước hỏi tên người làm (sửa 26/12/2026).
+   So ba mức: đúng chữ; gần âm mà giữ dấu; gần âm bỏ dấu. Mức nào ra đúng một người thì nhận, ra hai người thì hỏi lại. */
+var DEM = /^(dạ|vâng|ừ|ờ|à|thưa|em|anh|chị|tôi|mình|con|chú|cô|bạn|tên|là|người|làm|bấm|thợ|kỹ|thuật|viên|nhân|chọn|nha|nhé|ạ|đây|nè|đó|,|\.)$/;
+function gan(x, boDau) {
+  return String(x).toLowerCase().split(' ').map(function (w) {
+    var d = w.normalize('NFD'), thanh = (d.match(/[\u0300\u0301\u0303\u0309\u0323]/) || [''])[0].replace('\u0303', '\u0309');
+    w = d.replace(/[\u0300\u0301\u0303\u0309\u0323]/g, '').normalize('NFC');
+    w = w.replace(/^x/, 's').replace(/^tr/, 'ch').replace(/^(gi(?=[^n]|n.)|r|v)/, 'd').replace(/y$/, 'i').replace(/(ng|nh)$/, 'n').replace(/(ch|c)$/, 't');
+    return boDau ? w.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : w + thanh;
+  }).join(' ');
+}
+GKH.timNguoi = function (t, ds) {
+  ds = ds || [];
+  var kq = GKH.timKTV(t, ds) || GKH.timKTV(t + ' làm', ds); if (kq) return kq;
+  var con = sach(t).trim().split(' ').filter(function (w) { return w && !DEM.test(w); }).join(' ');
+  if (!con) return '';
+  var muc = [function (x) { return x.toLowerCase(); }, function (x) { return gan(x, false); }, function (x) { return gan(x, true); }];
+  for (var i = 0; i < muc.length; i++) {
+    var c = muc[i](con), ra = ds.filter(function (n) { n = String(n).trim(); return muc[i](n) === c || (n.indexOf(' ') > 0 && muc[i](n.split(/\s+/).pop()) === c); });
+    if (ra.length === 1) return ra[0];
+    if (ra.length > 1) return '';
+  }
+  return '';
+};
 function vietTen(x) {
   var w = x.split(' ').filter(function (y) { return y; });
   return w.map(function (y, i) { return (i === 0 && XUNG.indexOf(y) >= 0) ? y : y.charAt(0).toUpperCase() + y.slice(1); }).join(' ');
@@ -205,7 +229,7 @@ function ghep(r, b) {
   else if (r.tien != null && b !== 'ck') { if (laQL()) k.tien = r.tien; else ST.bao = 'Chỉ quản lý được đổi số tiền khác bảng giá. Em ghi theo bảng giá.'; }
   return true;
 }
-GK.nhan = function (t) {
+GK.nhan = function (t, khac) {
   if (!ST || ST.dang) return;
   t = H.locMay(t); if (!t) return khongNghe();
   ST.nghe = t;
@@ -216,8 +240,9 @@ GK.nhan = function (t) {
   if (l === 'thang' && ST.ktv) return GK.thang();
   if (l === 'dem' && ST.ktv) return dat(b === 'ktv' ? 'khach' : b, chuBang() + (laQL() ? ' ' + tongCoSo() : ''));
   if (b === 'ktv') {
-    var n = P.timKTV(t + ' làm', dsKTV()) || dsKTV().filter(function (x) { return x.toLowerCase() === t.toLowerCase().replace(/^(dạ|em|anh|chị|tôi)( là)? /, ''); })[0];
-    if (!n) { ST.cau = 'Em chưa nghe ra tên người làm. ' + hoi('ktv'); return ve(); }
+    var n = P.timNguoi(t, dsKTV()), i;
+    for (i = 0; !n && khac && i < khac.length; i++) n = P.timNguoi(khac[i], dsKTV());
+    if (!n) { ST.cau = 'Em chưa nhận ra tên người làm. Anh nói lại một trong các tên: ' + dsKTV().join(', ') + '. Hoặc bấm vào tên ở bên dưới.'; return ve(); }
     return chonKTV(n);
   }
   if (b === 'khach' && l === 'het' && !ST.k.ten && !ST.k.chinh) b = 'tiep';
@@ -332,8 +357,8 @@ GK.noi = function () {
   if (!ST || ST.dang) return; if (MAY) { tatNghe(); return; } tatNghe();
   if (coApp1('nghe')) { try { ThanhTungApp.nghe(); } catch (e) { loiMic('Máy chưa mở được phần nghe giọng nói.'); } return; }
   if (!NHAN_DANG) return loiMic('Trình duyệt này chưa nghe được giọng nói. Trên máy tính, anh dùng Chrome.');
-  var m = new NHAN_DANG(), co = false; m.lang = 'vi-VN'; m.interimResults = false; m.maxAlternatives = 1; m.continuous = false;
-  m.onresult = function (e) { if (MAY !== m) return; co = true; MAY = null; hienNghe(false); GK.nhan(e.results[0][0].transcript); };
+  var m = new NHAN_DANG(), co = false; m.lang = 'vi-VN'; m.interimResults = false; m.maxAlternatives = 5; m.continuous = false;
+  m.onresult = function (e) { if (MAY !== m) return; co = true; MAY = null; hienNghe(false); var k = [], r = e.results[0], i; for (i = 1; i < r.length; i++) k.push(r[i].transcript); GK.nhan(r[0].transcript, k); };
   m.onerror = function (e) { if (MAY !== m) return; co = true; MAY = null; hienNghe(false); ngheLoi(e.error); };
   m.onend = function () { if (MAY === m) { MAY = null; hienNghe(false); if (!co) ngheLoi('no-speech'); } };
   MAY = m; hienNghe(true); try { m.start(); } catch (e) { MAY = null; hienNghe(false); loiMic('Chưa mở được micro.'); }

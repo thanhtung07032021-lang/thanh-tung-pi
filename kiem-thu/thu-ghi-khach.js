@@ -24,4 +24,7 @@ c('dạ chị Út', ['chị Út', '', {}, false, '', null, '', ''], 'ten');
 la('tiền ba trăm nghìn', P.timTien('ba trăm nghìn'), 300); la('tiền 250k', P.timTien('250k'), 250); la('tiền 450000 đồng', P.timTien('450000 đồng'), 450); la('tiền bốn trăm năm mươi', P.timTien('bốn trăm năm mươi nghìn'), 450); la('không tiền', P.timTien('toàn thân'), null);
 la('lệnh hết', P.lenh('hết rồi'), 'het'); la('lệnh còn', P.lenh('còn'), 'tiep'); la('lệnh đếm', P.lenh('hôm nay làm được bao nhiêu khách'), 'dem'); la('lệnh đúng', P.lenh('đúng rồi'), 'dongy'); la('lệnh hủy', P.lenh('hủy'), 'huy');
 la('ktv nói tên', P.timKTV('Sinh làm', KTV), 'Sinh'); la('ktv không nhầm', P.timKTV('chị Sinh bấm huyệt', KTV), 'Sinh');
+[['xinh', 'Sinh'], ['Sinh', 'Sinh'], ['dạ em là Sinh', 'Sinh'], ['Sinh ạ', 'Sinh'], ['xin', 'Sinh'], ['sin', 'Sinh'], ['hiện', 'Hiển'], ['Hiền', 'Hiển'], ['hiểng', 'Hiển'], ['đạt', 'Đạt'], ['Đạc', 'Đạt'], ['huy', 'Huy'], ['Hui', 'Huy'], ['tùng', 'Tùng'], ['tung', 'Tùng'], ['anh Tùng', 'Tùng'], ['người làm là Đạt', 'Đạt'],
+  ['xin chào', ''], ['chú Tư', ''], ['bấm huyệt toàn thân', ''], ['giác hơi', ''], ['Lan', ''], ['hết rồi', '']].forEach(function (x) { la('người làm: ' + x[0], P.timNguoi(x[0], KTV), x[1]); });
+la('hai người gần âm thì hỏi lại', P.timNguoi('hien', ['Hiển', 'Hiền']), ''); la('đúng dấu thì nhận', P.timNguoi('hiền', ['Hiển', 'Hiền']), 'Hiền'); la('tên hai chữ', P.timNguoi('mĩ', ['Ngọc Mỹ', 'Đạt']), 'Ngọc Mỹ');
 console.log((n - hong) + '/' + n + ' câu đạt'); process.exit(hong ? 1 : 0);
