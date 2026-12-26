@@ -1734,7 +1734,7 @@ function doiTraSo() {
 function tienSo(dau) {
   var o = document.getElementById('sotien'); if (!o) return;
   var c = chiaTienSo(), tra = document.getElementById('sotra').value;
-  o.textContent = (dau ? dau + ' ' : '') + (!c.tong ? 'Chưa có tiền.' : c.loi ? c.loi : tra === 'hai' ? 'Khách trả ' + docTien(c.tong) + ': tiền mặt ' + docTien(c.tm) + ', chuyển khoản ' + docTien(c.ck) + '.' : 'Khách trả ' + docTien(c.tong) + ' bằng ' + (tra === 'ck' ? 'chuyển khoản' : 'tiền mặt') + '.');
+  o.textContent = (dau ? dau + ' ' : '') + (!c.tong ? (layDV('combo') > 0 ? 'Khách combo, không thu tiền.' : 'Chưa có tiền.') : c.loi ? c.loi : tra === 'hai' ? 'Khách trả ' + docTien(c.tong) + ': tiền mặt ' + docTien(c.tm) + ', chuyển khoản ' + docTien(c.ck) + '.' : 'Khách trả ' + docTien(c.tong) + ' bằng ' + (tra === 'ck' ? 'chuyển khoản' : 'tiền mặt') + '.');
 }
 function congTienThem(k, d) { var g = GIA_LAM_THEM[k] || 0; if (!g || !d) return; var o = oTienSo(); if (!o) return; var v = (+o.value || 0) + d * g; o.value = v > 0 ? v : ''; }
 function datDVChinh(v) { var o = document.getElementById('sodvchinh'); if (!o) return; if (v && ![].some.call(o.options, function (x) { return x.value === v; })) { var n = document.createElement('option'); n.value = v; n.textContent = v; o.appendChild(n); } o.value = v || ''; o.dataset.cu = o.value; var t = oTienSo(); if (t) delete t.dataset.tay; }
@@ -1998,7 +1998,7 @@ function sbNhap(e) {
   var t = e.target, i = +t.getAttribute('data-i'), k = t.getAttribute('data-k'), r = SB.ds[i]; if (!r || !k || k === 'them') return;
   if (k === 'combo' && e.type === 'input' && (!(+r.combo)) !== (!(+t.value)) && +t.value <= 9) {
     var gcb = giaDVChinh(r.dv), cotb = r.tra === 'ck' ? 'ck' : 'tm';
-    if (gcb) { var vb = (+r[cotb] || 0) + (+r.combo ? gcb : -gcb); sbDatO(i, cotb, vb > 0 ? vb : ''); }
+    if (gcb) { var vb = (+r[cotb] || 0) + (+r.combo ? gcb : -gcb); sbDatO(i, cotb, vb > 0 ? vb : ''); sbBao('Dòng ' + (i + 1) + ': ' + (+t.value ? 'khách combo, ' : 'bỏ combo, ') + (vb > 0 ? 'còn thu ' + vb + ' nghìn.' : 'không thu tiền.')); }
   }
   if (GIA_LAM_THEM[k] && e.type === 'input') {
     var cu = +r[k] || 0, moi = +t.value || 0;
