@@ -1,4 +1,4 @@
-// Luật Firestore bản 3.7 (sửa 3): phân quyền Chủ, Quản trị, Nhân viên; thêm danh sách kỹ thuật viên.
+// Luật Firestore bản 3.8: phân quyền Chủ, Quản trị, Nhân viên; danh sách kỹ thuật viên có thêm số điện thoại và email (26/12/2026).
 // Dán toàn bộ tệp này vào Firebase > Firestore Database > Rules, rồi bấm Publish.
 // Khôi phục: dán lại tệp "Quy tắc Firestore đang chạy 13-12-2026" trên Drive, hoặc chọn bản cũ trong lịch sử Rules.
 rules_version = '2';
@@ -118,10 +118,13 @@ service cloud.firestore {
     // Nhân viên xem danh sách. Chủ và Quản trị thêm, sửa, bỏ tên.
     match /ktv/{id} {
       allow read: if laNhanVien();
+      // Bản 3.8: thêm số điện thoại (bắt buộc ở app) và email (không bắt buộc) của nhân viên.
       allow create, update: if laQuanTri()
-        && request.resource.data.keys().hasOnly(['ten', 'ngayThem'])
+        && request.resource.data.keys().hasOnly(['ten', 'ngayThem', 'sdt', 'email'])
         && chuHopLe(request.resource.data.ten, 40)
-        && (!('ngayThem' in request.resource.data) || (request.resource.data.ngayThem is string && request.resource.data.ngayThem.size() <= 20));
+        && (!('ngayThem' in request.resource.data) || (request.resource.data.ngayThem is string && request.resource.data.ngayThem.size() <= 20))
+        && (!('sdt' in request.resource.data) || (request.resource.data.sdt is string && request.resource.data.sdt.matches('^[0-9]{9,11}$')))
+        && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 100 && request.resource.data.email.matches('^[^@ ]+@[^@ ]+$')));
       allow delete: if laQuanTri();
     }
 

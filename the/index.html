@@ -1061,12 +1061,12 @@ function trangNhanVien(che) {
   if (che === 'lich') return s + trangLichNV() + '<section class="the" id="dslich" aria-live="polite"><p>Đang tải lịch hẹn...</p></section>';
   if (che === 'viec') return s + khoiViecNV(true);
   if (che === 'quanly' && q !== 2) return s + '<section class="the"><p>Mục này chỉ dành cho Chủ và Quản trị.</p></section>';
-  if (che === 'quanly') return s + '<section class="the"><h2>Thêm nhân viên</h2><p>Nhân viên tự đăng ký tài khoản trong app trước. Sau đó bạn nhập email nhân viên đó vào đây.</p>' +
-    oNhap('nvemail', 'Email nhân viên', 'email', 'inputmode="email" autocapitalize="off"', 'Ví dụ: nhanvien@gmail.com') + oNhap('nvten', 'Tên nhân viên', 'text', '', 'Ví dụ: Mỹ') +
-    (laChuMay() ? '<label for="nvvaitro">Quyền</label><select id="nvvaitro"><option value="nhanvien">Nhân viên: ghi khách, cộng điểm, xem lịch</option><option value="quantri">Quản trị: thêm cả quản lý nhân viên và xem việc của từng người</option></select>' : '') +
-    '<div style="height:14px"></div><button class="nut chinh" id="nutthemnv" type="button" onclick="themNV()">Thêm nhân viên</button><div id="thongbao" role="alert" class="an"></div></section><section class="the" id="dsnv"><p>Đang tải danh sách nhân viên...</p></section>' +
-    '<section class="the"><h2>Kỹ thuật viên</h2><p>Kỹ thuật viên không cần tài khoản và không dùng màn hình này. Tên ở đây hiện trong ô chọn Kỹ thuật viên làm, khi ghi sổ và cộng điểm.</p>' + oNhap('ktvten', 'Tên kỹ thuật viên', 'text', 'maxlength="40"', 'Ví dụ: Hiển') +
-    '<div style="height:12px"></div><button class="nut chinh" id="nutthemktv" type="button" onclick="themKTV()">Thêm kỹ thuật viên</button><div id="tbktv" role="alert" class="an"></div><div id="dsktv"><p>Đang tải danh sách kỹ thuật viên...</p></div></section>' +
+  if (che === 'quanly') return s + '<section class="the"><h2>Thêm nhân viên</h2><p>Chỉ cần 3 ô. Tên và số điện thoại bắt buộc, email có thể bỏ trống.</p>' +
+    oNhap('tnten', 'Tên nhân viên, bắt buộc', 'text', 'maxlength="40" autocomplete="off"', 'Ví dụ: Hiển') + oNhap('tnsdt', 'Số điện thoại, bắt buộc', 'tel', 'inputmode="tel" autocomplete="off"', 'Ví dụ: 0901234567') +
+    oNhap('tnemail', 'Email, có thể bỏ trống', 'email', 'inputmode="email" autocapitalize="off" autocomplete="off"', 'Ví dụ: nhanvien@gmail.com') +
+    '<p>Có email thì bạn ấy đăng nhập app bằng email đó và dùng Màn hình nhân viên trên điện thoại của mình. Không có email thì tên vẫn hiện trong ô chọn người làm, khi ghi sổ, nói để ghi khách và đặt lịch, và bạn ấy dùng chung máy của cơ sở.</p>' +
+    '<div style="height:14px"></div><button class="nut chinh" id="nutthemnv" type="button" onclick="themNVMoi()">Thêm nhân viên</button><div id="thongbao" role="alert" class="an"></div></section>' +
+    '<section class="the"><div id="tbktv" role="alert" class="an"></div><div id="dsktv"><p>Đang tải danh sách nhân viên...</p></div></section><section class="the" id="dsnv"><p>Đang tải danh sách tài khoản nhân viên...</p></section>' +
     khoiViecNV(false) +
     '<section class="the"><h2>Khách xin xóa dữ liệu</h2><div id="dsxoa"><p>Đang tải...</p></div></section>';
   var nguoi = ''; try { nguoi = localStorage.getItem('tt_nguoilam') || localStorage.getItem('tt_ten') || ''; } catch (e) {}
@@ -1399,7 +1399,7 @@ function taiDSNV() {
   goiFS('GET', 'nhanvien?pageSize=100', null, function (loi, kq) {
     if (loi) { o.innerHTML = '<p>' + loi + '</p>'; return; }
     var ds = (kq.documents || []).map(function (d) { return docTruong(d.fields || {}); });
-    o.innerHTML = '<h2>Nhân viên hiện có: ' + ds.length + ' người</h2>' + (ds.length ? ds.map(function (n) { var qt = n.vaiTro === 'quantri', em = esc(String(n.email).replace(/[^a-z0-9@._+-]/gi, ''));
+    o.innerHTML = '<h2>Tài khoản đăng nhập: ' + ds.length + ' người</h2><p>Những người dùng Màn hình nhân viên bằng email của mình.</p>' + (ds.length ? ds.map(function (n) { var qt = n.vaiTro === 'quantri', em = esc(String(n.email).replace(/[^a-z0-9@._+-]/gi, ''));
       if (qt && !laChuMay()) return '<p>' + esc((n.ten || '') + ', ' + n.email + '. Quyền: Quản trị.') + '</p>';
       return '<p>' + esc((n.ten || '') + ', ' + n.email + '. Quyền: ' + (qt ? 'Quản trị' : 'Nhân viên') + '. ' + (n.daXacNhan === true ? 'Đã xác nhận email.' : n.lanVao ? 'Chưa xác nhận email, chưa lưu được việc.' : 'Chưa mở màn hình nhân viên lần nào.') + (n.lanVao ? ' Vào app lần cuối ' + gioNgay(n.lanVao) + '.' : '')) + '</p>' + (laChuMay() ? '<button class="nut phu" type="button" onclick="doiVaiTro(\'' + em + '\', \'' + (qt ? 'nhanvien' : 'quantri') + '\')">' + (qt ? 'Hạ ' + esc(n.ten || n.email) + ' xuống Nhân viên' : 'Nâng ' + esc(n.ten || n.email) + ' lên Quản trị') + '</button>' : '') + '<button class="nut do" type="button" onclick="xoaNV(\'' + em + '\')">Bỏ quyền ' + esc(n.ten || n.email) + '</button>'; }).join('') : '<p>Chưa có nhân viên nào.</p>');
   });
@@ -1467,7 +1467,7 @@ function taiDSKTV() {
   taiKTV(function (loi, ds) {
     var o = document.getElementById('dsktv'); if (!o) return;
     if (loi) { o.innerHTML = '<p>' + esc(loi) + '</p>'; return; }
-    o.innerHTML = '<h2>Kỹ thuật viên hiện có: ' + ds.length + ' người</h2>' + (ds.length ? ds.map(function (k) { return '<p>' + esc(k.ten) + '</p><button class="nut do" type="button" onclick="xoaKTV(\'' + esc(k.id) + '\')">Bỏ tên ' + esc(k.ten) + '</button>'; }).join('') : '<p>Chưa có kỹ thuật viên nào. Khi chưa có, ô chọn người làm dùng tên các nhân viên.</p>');
+    o.innerHTML = '<h2>Nhân viên hiện có: ' + ds.length + ' người</h2>' + (ds.length ? ds.map(function (k) { return '<p>' + esc(k.ten + (k.sdt ? ', số ' + k.sdt : ', chưa có số điện thoại') + (k.email ? ', đăng nhập bằng ' + k.email : ', không có tài khoản riêng')) + '</p><button class="nut do" type="button" onclick="xoaKTV(\'' + esc(k.id) + '\')">Bỏ tên ' + esc(k.ten) + '</button>'; }).join('') : '<p>Chưa có kỹ thuật viên nào. Khi chưa có, ô chọn người làm dùng tên các nhân viên.</p>');
   });
 }
 function themKTV() {
@@ -1480,6 +1480,42 @@ function themKTV() {
     if (loi) { baoKTV(st === 400 || st === 409 ? 'Đã có kỹ thuật viên tên ' + ten + '.' : loi); return; }
     var o = document.getElementById('ktvten'); if (o) o.value = '';
     baoKTV('Đã thêm kỹ thuật viên ' + ten + '.'); taiDSKTV(); taiTenNV();
+  });
+}
+/* Bản 3.8: thêm nhân viên bằng 3 ô. Luôn ghi tên và số điện thoại vào danh sách kỹ thuật viên (ktv).
+   Có email thì cấp thêm quyền đăng nhập Màn hình nhân viên (nhanvien/email, quyền Nhân viên). Đổi quyền Quản trị vẫn làm ở danh sách tài khoản. */
+function themNVMoi() {
+  var ten = giaTri('tnten').replace(/\s+/g, ' '), sdt = giaTri('tnsdt').replace(/\D/g, ''), email = giaTri('tnemail').toLowerCase();
+  if (!ten) { baoNV('Bạn nhập tên nhân viên.'); document.getElementById('tnten').focus(); return; }
+  if (ten.length > 40 || /[<>]/.test(ten)) { baoNV('Tên dài quá hoặc có ký tự lạ.'); document.getElementById('tnten').focus(); return; }
+  if (!soDienThoaiDung(sdt) || sdt.length > 11) { baoNV('Số điện thoại chưa đúng. Số di động có 10 số, bắt đầu bằng số 0.'); document.getElementById('tnsdt').focus(); return; }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { baoNV('Email chưa đúng. Bạn sửa lại, hoặc để trống ô email.'); document.getElementById('tnemail').focus(); return; }
+  nutCho('nutthemnv', true); baoNV('Đang thêm ' + ten + '...');
+  var du = { ten: ten, sdt: sdt, ngayThem: ngayNay() }; if (email) du.email = email;
+  function xong(tin) {
+    nutCho('nutthemnv', false); baoNV(tin);
+    ['tnten', 'tnsdt', 'tnemail'].forEach(function (k) { var o = document.getElementById(k); if (o) o.value = ''; });
+    taiDSKTV(); taiDSNV(); taiTenNV();
+  }
+  goiFS('PATCH', 'ktv/' + idKTV(ten), { fields: goiTruong(du) }, function (loi, kq, st) {
+    var thieuSo = '';
+    function buoc2() {
+      if (!email) return xong('Đã thêm ' + ten + ', số ' + sdt + '. Tên ' + ten + ' đã có trong ô chọn người làm. ' + ten + ' chưa có tài khoản riêng, nên dùng chung máy của cơ sở.' + thieuSo);
+      goiFS('PATCH', 'nhanvien/' + encodeURIComponent(email) + '?currentDocument.exists=false', { fields: goiTruong({ email: email, ten: ten, vaiTro: 'nhanvien', ngayThem: ngayNay() }) }, function (l2, k2, s2) {
+        if (l2 && (s2 === 400 || s2 === 409)) return xong('Đã thêm ' + ten + ', số ' + sdt + '. Email ' + email + ' đã có tài khoản nhân viên từ trước, nên giữ nguyên quyền cũ.' + thieuSo);
+        if (l2) return xong('Đã thêm ' + ten + ' vào danh sách, nhưng chưa cấp được tài khoản cho email ' + email + '. ' + l2 + thieuSo);
+        xong('Đã thêm ' + ten + ', số ' + sdt + ', với tài khoản ' + email + '. ' + ten + ' tải app hoặc mở trang web, đăng nhập bằng email này, xác nhận email, rồi vào mục Tài khoản sẽ thấy Màn hình nhân viên.' + thieuSo);
+      });
+    }
+    if (!loi) return buoc2();
+    if (st === 403 || st === 400) {
+      /* Quy tắc Firebase cũ chưa nhận số điện thoại: vẫn lưu tên, báo cần cập nhật quy tắc. */
+      return goiFS('PATCH', 'ktv/' + idKTV(ten), { fields: goiTruong({ ten: ten, ngayThem: du.ngayThem }) }, function (l3) {
+        if (l3) { nutCho('nutthemnv', false); baoNV('Chưa thêm được. ' + l3); return; }
+        thieuSo = ' Số điện thoại chưa lưu được vì quy tắc Firebase chưa cập nhật bản mới.'; buoc2();
+      });
+    }
+    nutCho('nutthemnv', false); baoNV('Chưa thêm được. ' + loi);
   });
 }
 function xoaKTV(id) { goiFS('DELETE', 'ktv/' + encodeURIComponent(id), null, function (loi) { baoKTV(loi || 'Đã bỏ tên kỹ thuật viên.'); taiDSKTV(); taiTenNV(); }); }

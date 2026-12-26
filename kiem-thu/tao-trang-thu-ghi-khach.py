@@ -50,14 +50,14 @@ kiemNV = function (cb) { var q = +localStorage.getItem('tt_nv') || 0; if (cb) cb
 taiDiem = function () { var o = document.getElementById('diem'); if (o) o.innerHTML = '<h2>Phiếu tích điểm</h2><p>Bạn có 7 điểm (số mẫu). Đủ 10 điểm đổi 1 lần giác hơi.</p>'; };
 taiPhieu = function () { var o = document.getElementById('phieu'); if (o) o.innerHTML = '<h2>Phiếu liệu trình</h2><p>Chưa có phiếu liệu trình (mẫu).</p>'; };
 /* Trang thu: doi quyen de xem thu */
-window.thuMo = function (che) {
-  localStorage.setItem('tt_nv', '1'); localStorage.setItem('tt_ten', 'Nhân viên (mẫu)');
-  [].forEach.call(document.querySelectorAll('#thuquyen button[data-q]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-q') === '1')); });
+window.thuMo = function (che, q) {
+  q = q || 1; localStorage.setItem('tt_nv', String(q)); localStorage.setItem('tt_ten', q === 2 ? 'Quản lý (mẫu)' : 'Nhân viên (mẫu)');
+  [].forEach.call(document.querySelectorAll('#thuquyen button[data-q]'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-q') === q)); });
   var h = '#/nhanvien/' + che; if (location.hash === h) veTrang(); else location.hash = h;
   setTimeout(function () { var t = document.querySelector('#noidung h1, #noidung h2'); if (t) { t.setAttribute('tabindex', '-1'); t.focus(); } }, 400);
 };
 /* Mở từ đường dẫn có ?trang=lich (nếu trang chứa chuyển được) */
-try { var _q = /[?&]trang=(lich|noi|so)/.exec(location.search) || /trang=(lich|noi|so)/.exec(location.hash); if (_q) setTimeout(function () { thuMo(_q[1]); }, 300); } catch (e) {}
+try { var _q = /[?&]trang=(lich|noi|so|quanly)/.exec(location.search) || /trang=(lich|noi|so|quanly)/.exec(location.hash); if (_q) setTimeout(function () { thuMo(_q[1]); }, 300); } catch (e) {}
 window.thuQuyen = function (q) {
   localStorage.setItem('tt_nv', String(q)); localStorage.setItem('tt_ten', q === 2 ? 'Quản lý (mẫu)' : q === 1 ? 'Nhân viên (mẫu)' : 'Khách thành viên (mẫu)');
   [].forEach.call(document.querySelectorAll('#thuquyen button'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-q') === q)); });
@@ -75,9 +75,14 @@ goiFS = function (kieu, duong, du, xong) {
     if (kieu === 'POST' && m) { var l = { id: m[1] }; for (var k in du.fields) { var v = du.fields[k]; l[k] = 'integerValue' in v ? +v.integerValue : v.stringValue; } _lich.push(l); return xong(null, {}); }
     var m2 = /lichhen[/]([A-Za-z0-9]+)[?]/.exec(duong);
     if (kieu === 'PATCH' && m2) { _lich.forEach(function (l) { if (l.id === m2[1]) for (var k in du.fields) { var v = du.fields[k]; l[k] = 'integerValue' in v ? +v.integerValue : v.stringValue; } }); return xong(null, {}); }
+    var mk = /^(ktv|nhanvien)[/]([^?]+)/.exec(duong), bo = mk ? (mk[1] === 'ktv' ? _ktvG : _nvG) : null;
+    if (kieu === 'GET' && /^(ktv|nhanvien)[?]/.test(duong)) { var b2 = /^ktv/.test(duong) ? _ktvG : _nvG; return xong(null, { documents: Object.keys(b2).map(function (k) { return { name: 'x/' + k, fields: goiTruong(b2[k]) }; }) }); }
+    if (kieu === 'PATCH' && mk) { var key = decodeURIComponent(mk[2]); if (/exists=false/.test(duong) && bo[key]) return xong('Dữ liệu vừa thay đổi.', null, 409); var o = {}; for (var k3 in du.fields) o[k3] = tuFS(du.fields[k3]); bo[key] = o; return xong(null, {}); }
+    if (kieu === 'DELETE' && mk) { delete bo[decodeURIComponent(mk[2])]; return xong(null, {}); }
     xong(null, {});
   }, 150);
 };
+var _ktvG = { hien: { ten: 'Hiển', sdt: '0900000011', ngayThem: '01/12/2026' }, sinh: { ten: 'Sinh', ngayThem: '01/12/2026' } }, _nvG = {};
 congDiemTuSo = function (du, nv, xong) { xong('Trang thử nên không cộng điểm.'); };
 veTrang();
 vuaChuTab();'''
@@ -87,7 +92,7 @@ for f in ['qrcode.js', 'giong-noi.js', 'ghi-khach-noi.js']:
     s = r(s, '<script src="' + f + '"></script>', '<script src="../the/' + f + '"></script>') if f != 'ghi-khach-noi.js' else r(s, '<script src="' + f + '"></script>', '<script src="ghi-khach-noi.js"></script>')
 s = s.replace('<script src="jsQR.js"></script>', '<script src="../the/jsQR.js"></script>')
 i = s.index('<head>') + 6; s = s[:i] + '\n' + GIA + s[i:]
-s = r(s, '<div id="noidung"></div>', '<p id="baothu" style="margin:0;padding:12px 16px;background:#FFF1CC;color:#4A3500;font-weight:700">Trang nghe thử. Không ghi gì vào sổ khách thật, không gửi thư.</p><div id="thuquyen" role="group" aria-label="Xem thử với quyền" style="padding:8px 16px;background:#FFF8E1"><p style="margin:0 0 6px;font-weight:700">Xem thử với quyền:</p><button class="nut phu" type="button" data-q="2" aria-pressed="true" onclick="thuQuyen(2)">Quản lý</button><button class="nut phu" type="button" data-q="1" aria-pressed="false" onclick="thuQuyen(1)">Nhân viên</button><button class="nut phu" type="button" data-q="0" aria-pressed="false" onclick="thuQuyen(0)">Thành viên</button><p style="margin:10px 0 6px;font-weight:700">Mở thẳng trang của nhân viên:</p><button class="nut chinh" type="button" onclick="thuMo(\'lich\')">Lịch hẹn, đặt lịch cho khách</button><button class="nut phu" type="button" onclick="thuMo(\'noi\')">Nói để ghi khách</button><button class="nut phu" type="button" onclick="thuMo(\'so\')">Sổ khách hôm nay</button></div>\n<div id="noidung"></div>')
+s = r(s, '<div id="noidung"></div>', '<p id="baothu" style="margin:0;padding:12px 16px;background:#FFF1CC;color:#4A3500;font-weight:700">Trang nghe thử. Không ghi gì vào sổ khách thật, không gửi thư.</p><div id="thuquyen" role="group" aria-label="Xem thử với quyền" style="padding:8px 16px;background:#FFF8E1"><p style="margin:0 0 6px;font-weight:700">Xem thử với quyền:</p><button class="nut phu" type="button" data-q="2" aria-pressed="true" onclick="thuQuyen(2)">Quản lý</button><button class="nut phu" type="button" data-q="1" aria-pressed="false" onclick="thuQuyen(1)">Nhân viên</button><button class="nut phu" type="button" data-q="0" aria-pressed="false" onclick="thuQuyen(0)">Thành viên</button><p style="margin:10px 0 6px;font-weight:700">Mở thẳng trang của nhân viên:</p><button class="nut chinh" type="button" onclick="thuMo(\'lich\')">Lịch hẹn, đặt lịch cho khách</button><button class="nut phu" type="button" onclick="thuMo(\'noi\')">Nói để ghi khách</button><button class="nut phu" type="button" onclick="thuMo(\'so\')">Sổ khách hôm nay</button><button class="nut phu" type="button" onclick="thuMo(\'quanly\', 2)">Thêm nhân viên, quyền quản lý</button></div>\n<div id="noidung"></div>')
 s = r(s, '\nveTrang();\nvuaChuTab();', SO_GIA)
 g = open('the/ghi-khach-noi.js', encoding='utf8').read()
 g = r(g, "'Đã ghi ' + ten + ' vào sổ ngày '", "'Thử thành công, không ghi vào sổ thật. Ở bản thật, em sẽ nói: Đã ghi ' + ten + ' vào sổ ngày '")
