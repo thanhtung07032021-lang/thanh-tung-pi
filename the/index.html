@@ -96,6 +96,10 @@
   .the .gnnghe { color:var(--phu); }
   .the h2.gnh { margin-top:18px; }
   .phu { background:var(--xanh-nhat); color:var(--xanh); }
+  .gkhang { display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:left; }
+  .gkhang span { flex:1; font-weight:600; }
+  .gkhang b { flex:none; }
+  .gkhang.gkco { background:var(--xanh); color:#fff; }
   .do { background:var(--do); color:#fff; }
 
   label { display:block; font-weight:700; margin:12px 0 6px; }
@@ -857,11 +861,11 @@ function dangXuat() {
   _tok = null; _uid = '';
   dsLich().forEach(function (l) { if (coApp('huyLich')) try { ThanhTungApp.huyLich(l.t + 'a'); ThanhTungApp.huyLich(l.t + 'b'); } catch (e) {} });
   baoMayNV(0); if (coApp('theoDoi')) try { ThanhTungApp.theoDoi(''); } catch (e) {}
-  try { ['tt_tv', 'tt_ten', 'tt_sdt', 'tt_email', 'tt_rt', 'tt_nv', 'tt_lich', 'tt_nguoilam', 'tt_daxoa', 'tt_xacnhan'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+  try { ['tt_tv', 'tt_ten', 'tt_sdt', 'tt_email', 'tt_rt', 'tt_nv', 'tt_lich', 'tt_nguoilam', 'tt_nvten', 'tt_daxoa', 'tt_xacnhan'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
   diToi('#/');
 }
 function xoaDuLieuMay() {
-  try { ['tt_tv', 'tt_ten', 'tt_sdt', 'tt_email', 'tt_rt', 'tt_lich', 'tt_dadoc', 'tt_uudai', 'tt_nv'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+  try { ['tt_tv', 'tt_ten', 'tt_sdt', 'tt_email', 'tt_rt', 'tt_lich', 'tt_dadoc', 'tt_uudai', 'tt_nv', 'tt_nvten', 'tt_nguoilam'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
 }
 function xongXoaTK(kqx) {
   xoaDuLieuMay(); _tok = null; _uid = '';
@@ -1003,10 +1007,10 @@ function layLichSu(khoa, xong) {
 function kiemNV(xong) {
   layToken(function (tok) {
     if (!tok) return xong(false);
-    if (_uid === CHU_UID) { try { localStorage.setItem('tt_nv', '2'); } catch (e) {} baoMayNV(2); return xong(2); }
+    if (_uid === CHU_UID) { try { localStorage.setItem('tt_nv', '2'); localStorage.removeItem('tt_nvten'); } catch (e) {} baoMayNV(2); return xong(2); }
     var email = (localStorage.getItem('tt_email') || '').toLowerCase();
     goiFS('GET', 'nhanvien/' + encodeURIComponent(email), null, function (loi, kq) {
-      var la = !loi ? ((kq && kq.fields && kq.fields.vaiTro && kq.fields.vaiTro.stringValue === 'quantri') ? 2 : 1) : 0; try { localStorage.setItem('tt_nv', String(la)); } catch (e) {} baoMayNV(la);
+      var la = !loi ? ((kq && kq.fields && kq.fields.vaiTro && kq.fields.vaiTro.stringValue === 'quantri') ? 2 : 1) : 0; try { localStorage.setItem('tt_nv', String(la)); if (la) { localStorage.setItem('tt_nvten', String(((kq.fields || {}).ten || {}).stringValue || '')); apNguoiTK(); } } catch (e) {} baoMayNV(la);
       if (!la) return xong(la);
       function ghi() {
         var xn = tokenDaXacNhan(); try { localStorage.setItem('tt_xacnhan', (xn || laEmailSo(email)) ? '1' : '0'); } catch (e) {}
@@ -1055,7 +1059,7 @@ function trangNhanVien(che) {
   if (!q) return thanhTren('Màn hình nhân viên') + '<section class="the" id="nvchua"><p>Đang kiểm tra quyền nhân viên...</p></section>';
   var s = thanhTren(che === 'noi' ? 'Nói để ghi khách' : che === 'bang' ? 'Sổ khách dạng bảng' : che === 'so' ? 'Sổ khách hôm nay' : che === 'khach' ? 'Danh sách khách' : (che === 'quanly' ? 'Quản lý nhân viên' : (che === 'lich' ? 'Lịch hẹn và đặt lịch' : che === 'viec' ? 'Việc của tôi' : (q === 2 ? 'Trang quản trị' : 'Màn hình nhân viên'))));
   s += '<p class="vaitro">Bạn đang dùng quyền: <b>' + tenQuyen(q) + '</b>.</p>';
-  s += '<div class="ganday nvtab">' + (window.GK ? '<a class="nut ' + (che === 'noi' ? 'chinh' : 'phu') + '" href="#/nhanvien/noi">Nói để ghi khách</a>' : '') + '<a class="nut ' + (che === 'bang' ? 'chinh' : 'phu') + '" href="#/nhanvien/bang">Sổ khách dạng bảng, cho máy tính</a><a class="nut ' + (che === 'so' ? 'chinh' : 'phu') + '" href="#/nhanvien/so">Sổ khách hôm nay</a><a class="nut ' + (!che ? 'chinh' : 'phu') + '" href="#/nhanvien">Tìm khách, ghi buổi</a><a class="nut ' + (che === 'lich' ? 'chinh' : 'phu') + '" href="#/nhanvien/lich">Lịch hẹn, đặt lịch cho khách</a><a class="nut ' + (che === 'khach' ? 'chinh' : 'phu') + '" href="#/nhanvien/khach">Danh sách khách</a>' + (q === 2 ? '<a class="nut ' + (che === 'quanly' ? 'chinh' : 'phu') + '" href="#/nhanvien/quanly">Quản lý nhân viên</a>' : '<a class="nut ' + (che === 'viec' ? 'chinh' : 'phu') + '" href="#/nhanvien/viec">Việc của tôi</a>') + '<a class="nut phu" href="#/moidangky">Mã QR mời khách đăng ký</a></div>';
+  s += '<div class="ganday nvtab">' + (window.GK ? '<a class="nut ' + (che === 'noi' ? 'chinh' : 'phu') + '" href="#/nhanvien/noi"' + (che === 'noi' ? ' onclick="if (window.GK && GK.batDau) { GK.batDau(); return false; }"' : '') + '>Nói để ghi khách</a>' : '') + '<a class="nut ' + (che === 'bang' ? 'chinh' : 'phu') + '" href="#/nhanvien/bang">Sổ khách dạng bảng, cho máy tính</a><a class="nut ' + (che === 'so' ? 'chinh' : 'phu') + '" href="#/nhanvien/so">Sổ khách hôm nay</a><a class="nut ' + (!che ? 'chinh' : 'phu') + '" href="#/nhanvien">Tìm khách, ghi buổi</a><a class="nut ' + (che === 'lich' ? 'chinh' : 'phu') + '" href="#/nhanvien/lich">Lịch hẹn, đặt lịch cho khách</a><a class="nut ' + (che === 'khach' ? 'chinh' : 'phu') + '" href="#/nhanvien/khach">Danh sách khách</a>' + (q === 2 ? '<a class="nut ' + (che === 'quanly' ? 'chinh' : 'phu') + '" href="#/nhanvien/quanly">Quản lý nhân viên</a>' : '<a class="nut ' + (che === 'viec' ? 'chinh' : 'phu') + '" href="#/nhanvien/viec">Việc của tôi</a>') + '<a class="nut phu" href="#/moidangky">Mã QR mời khách đăng ký</a></div>';
   if (chuaXacNhan()) s += '<section class="the"><h2>Bạn chưa xác nhận email</h2><p>Bạn cần bấm đường link trong thư xác nhận mà app gửi tới email của bạn. Chưa xác nhận thì chưa lưu được điểm, buổi và lịch.</p><button class="nut chinh" id="nutxn" type="button" onclick="guiLaiXacNhan()">Gửi lại thư xác nhận</button><button class="nut phu" id="nutxn2" type="button" onclick="kiemLaiXacNhan()">Tôi đã bấm link, kiểm tra lại</button><div id="thongbao" role="alert" class="an" tabindex="-1"></div></section>';
   if (che === 'noi' && window.GK) return s + GK.trang();
   if (che === 'so') return s + trangSoKhach();
@@ -1428,19 +1432,37 @@ var SO_NV = ['Hiển', 'Sinh', 'Đạt', 'Huy', 'Tùng'];
 var SO_DV_THEM = SO_DV.filter(function (d) { return d[0] !== 'dichvu' && d[0] !== 'hap'; });
 var _tenNV = null;
 function dsTenNV() { return _tenNV && _tenNV.length ? _tenNV : (docJSON('tt_tennv', null) || SO_NV); }
+/* Người làm mặc định theo tài khoản nhân viên đang đăng nhập. Chủ, hoặc tài khoản không trùng tên ai, thì trả về ''. */
+function nguoiTheoTK() {
+  if (!window.GKH || quyenNV() < 1 || laChuMay()) return '';
+  try { var t = localStorage.getItem('tt_nvten'); return t === null ? '' : GKH.nguoiCuaTK(t || localStorage.getItem('tt_ten') || '', dsTenNV()); } catch (e) { return ''; }
+}
+function nguoiMacDinh() { var n = nguoiTheoTK(); try { return n || localStorage.getItem('tt_nguoilam') || ''; } catch (e) { return n; } }
 function oChonNguoi(id, nhan) {
-  var cu = ''; try { cu = localStorage.getItem('tt_nguoilam') || ''; } catch (e) {}
+  var cu = nguoiMacDinh();
   var ds = dsTenNV().slice(); if (cu && ds.indexOf(cu) < 0) ds.push(cu);
-  return '<label for="' + id + '">' + nhan + '</label><select id="' + id + '" class="chonnguoi">' + ds.map(function (n) { return '<option' + (n === cu ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>';
+  return '<label for="' + id + '">' + nhan + '</label><select id="' + id + '" class="chonnguoi" onchange="this.dataset.tay=1">' + ds.map(function (n) { return '<option' + (n === cu ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>';
 }
 function apTenNV(ds) {
   _tenNV = ds; ghiJSON('tt_tennv', ds);
-  var cu = ''; try { cu = localStorage.getItem('tt_nguoilam') || ''; } catch (e) {}
+  var cu = nguoiMacDinh();
   [].forEach.call(document.querySelectorAll('select.chonnguoi'), function (sel) {
-    var chon = sel.value || cu, dd = ds.slice(); if (chon && dd.indexOf(chon) < 0) dd.push(chon);
+    /* Ô trong bảng: dòng đã ghi thì giữ nguyên tên trong sổ; chỉ dòng mới còn trống mới lấy tên mặc định. */
+    if (sel.getAttribute('data-k') === 'nv') {
+      var h = SB.ds[+sel.getAttribute('data-i')]; if (!h || sel === document.activeElement) return;
+      if (!h.dong && !h.tayNV && !String(h.ten).trim() && cu) h.nv = cu;
+      var d3 = ds.slice(); if (h.nv && d3.indexOf(h.nv) < 0) d3.push(h.nv);
+      sel.innerHTML = '<option value="">Chọn</option>' + d3.map(function (n) { return '<option' + (n === h.nv ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join(''); return;
+    }
+    var chon = (sel.dataset.tay || (sel.id === 'sonv' && SO.sua) ? sel.value : cu) || sel.value, dd = ds.slice(); if (chon && dd.indexOf(chon) < 0) dd.push(chon);
     sel.innerHTML = dd.map(function (n) { return '<option' + (n === chon ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
   });
+  if (window.GK && GK.apTK) GK.apTK();
 }
+/* Ghi hoặc sửa xong một khách thì ô người làm trở lại nhân viên đang đăng nhập. */
+function veMacDinhNV() { var o = document.getElementById('sonv'), n = nguoiTheoTK(); if (o && n) { o.value = n; delete o.dataset.tay; } }
+/* Tên trong hồ sơ nhân viên về sau khi trang đã vẽ: đặt lại người làm mặc định ở những ô chưa ai chọn. */
+function apNguoiTK() { if (nguoiTheoTK()) apTenNV(dsTenNV()); }
 /* Bản 3.7: ô chọn lấy tên kỹ thuật viên (mục Kỹ thuật viên). Chưa có kỹ thuật viên nào thì dùng tên nhân viên như cũ. */
 function taiTenNV() {
   taiKTV(function (l0, dk) {
@@ -1763,7 +1785,7 @@ function suaDongSo(i) {
   document.getElementById('soten').focus();
 }
 function huySuaSo() {
-  SO.sua = null; var b = document.getElementById('nutso'); if (b) b.textContent = 'Lưu vào sổ';
+  SO.sua = null; veMacDinhNV(); var b = document.getElementById('nutso'); if (b) b.textContent = 'Lưu vào sổ';
   var h = document.getElementById('nuthuysua'); if (h) h.className = 'an';
   ['soten', 'sosdt', 'sotientra', 'sock', 'soghichu'].forEach(function (i) { document.getElementById(i).value = ''; });
   SO_DV.forEach(function (d) { datDV(d[0], 0); }); datDVChinh(''); var tr0 = document.getElementById('sotra'); if (tr0) tr0.value = 'tm'; doiTraSo();
@@ -1820,7 +1842,7 @@ function luuSo() {
       nutCho('nutso', false);
       ['soten', 'sosdt', 'sotientra', 'sock', 'soghichu'].forEach(function (i) { document.getElementById(i).value = ''; });
       SO_DV.forEach(function (d) { datDV(d[0], 0); }); datDVChinh(''); var tr0 = document.getElementById('sotra'); if (tr0) tr0.value = 'tm'; doiTraSo();
-      if (sua) { SO.sua = null; var b = document.getElementById('nutso'); if (b) b.textContent = 'Lưu vào sổ'; var h = document.getElementById('nuthuysua'); if (h) h.className = 'an'; }
+      veMacDinhNV(); if (sua) { SO.sua = null; var b = document.getElementById('nutso'); if (b) b.textContent = 'Lưu vào sổ'; var h = document.getElementById('nuthuysua'); if (h) h.className = 'an'; }
       baoNV((sua ? 'Đã sửa dòng của ' : 'Đã ghi ') + ten + (sua ? ' trong' : ' vào') + ' sổ ngày ' + kq.trang + '. ' + them);
       document.getElementById('soten').focus();
     }
@@ -1909,7 +1931,7 @@ function trangSoBang() {
 }
 function sbNgay() { var e = document.getElementById('sbngay'); return e ? e.value : soNgayISO(0); }
 function sbBao(t) { var b = document.getElementById('sbtb'); if (b) b.textContent = t; }
-function sbDongMoi() { var nv = ''; try { nv = localStorage.getItem('tt_nguoilam') || ''; } catch (e) {} var r = { dong: 0, ten: '', dv: '', nv: nv, tra: 'tm', tm: '', ck: '', sdt: '', ghichu: '', _ban: 0, tt: 'Dòng mới' }; SO_DV.forEach(function (d) { r[d[0]] = ''; }); return r; }
+function sbDongMoi() { var nv = nguoiMacDinh(); var r = { dong: 0, ten: '', dv: '', nv: nv, tra: 'tm', tm: '', ck: '', sdt: '', ghichu: '', _ban: 0, tt: 'Dòng mới' }; SO_DV.forEach(function (d) { r[d[0]] = ''; }); return r; }
 function sbTuSo(x) {
   var g = sbTachGhiChu(x.ghichu), r = { ghiboi: x.ghiboi || '', dong: x.dong, ten: x.ten || '', dv: g.dv, nv: x.nv || '', tra: (+x.ck && !(+x.tm)) ? 'ck' : 'tm', dichvu: +x.dichvu || 0, tm: chuanTien(x.tm) || '', ck: chuanTien(x.ck) || '', sdt: String(x.sdt || '').replace(/\D/g, ''), ghichu: g.ghichu, diachi: x.diachi || '', namsinh: x.namsinh || '', benhly: x.benhly || '', _ban: 0, tt: 'Đã lưu' };
   SO_DV.forEach(function (d) { r[d[0]] = +x[d[0]] || ''; }); return r;
@@ -1995,7 +2017,7 @@ function sbDoi(e) {
   if (k === 'dv' && r._dvCu === undefined) r._dvCu = r.dv;
   var dvCu = r._dvCu; delete r._dvCu;
   sbNhap(e);
-  if (k === 'nv') { try { localStorage.setItem('tt_nguoilam', t.value); } catch (x) {} }
+  if (k === 'nv') { r.tayNV = 1; try { localStorage.setItem('tt_nguoilam', t.value); } catch (x) {} }
   if (k === 'tm' || k === 'ck') {
     var g0 = chuanTien(t.value); if (+t.value && g0 !== +t.value) sbDatO(i, k, g0);
   }
