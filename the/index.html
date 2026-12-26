@@ -118,6 +118,7 @@
   table.bangso input.so { width:52px; text-align:center; }
   table.bangso select[data-k="dv"] { min-width:210px; }
   table.bangso select[data-k="nv"] { min-width:110px; }
+  table.bangso select[data-k="combo"] { min-width:92px; }
   table.bangso td .nut.do { font-size:14px; white-space:nowrap; width:auto; }
   table.bangso td.tt { font-size:13px; min-width:90px; }
   table.bangso tr.loi td { background:#FDECEA; }
@@ -148,6 +149,7 @@
     table.bangso input[data-k="ghichu"] { width:100%; min-width:90px !important; }
     table.bangso select[data-k="dv"] { width:100%; min-width:350px; font-size:19px; padding-left:2px; }
     table.bangso select[data-k="nv"] { width:100%; min-width:178px; }
+    table.bangso select[data-k="combo"] { width:100%; min-width:128px; }
     table.bangso td.tt { font-size:18px; font-weight:700; line-height:1.25; min-width:84px; text-align:center; }
     table.bangso td .nut.do { font-size:18px; white-space:normal; line-height:1.15; min-width:84px; }
   }
@@ -1933,7 +1935,7 @@ function trangSoBang() {
     '<label for="sbngay">Ngày</label><select id="sbngay" onchange="taiSoBang()">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { var v = soNgayISO(i); return '<option value="' + v + '">' + (i === 0 ? 'Hôm nay, ' : i === 1 ? 'Hôm qua, ' : '') + v.slice(8, 10) + '/' + v.slice(5, 7) + '</option>'; }).join('') + '</select>' +
     (laQLSo() ? '' : '<p>' + CHU_QUYEN_SO + '</p>' + oChonNguoi('sbnv', 'Ngày cũ, xem khách của kỹ thuật viên')) +
     '<div class="bangcuon"><table class="bangso"><caption class="chidoc">Sổ khách, mỗi dòng một khách. Rời khỏi dòng là dòng tự lưu vào Google Sheet.</caption><thead><tr><th scope="col" aria-label="Số thứ tự"></th><th scope="col">Tên khách</th><th scope="col">Dịch vụ, giá</th>' +
-    '<th scope="col">Dịch vụ thêm</th><th scope="col">Combo, số lần</th>' +
+    '<th scope="col">Dịch vụ thêm</th><th scope="col">Combo</th>' +
     '<th scope="col">Kỹ thuật viên</th><th scope="col">Tiền mặt</th><th scope="col">Chuyển khoản</th><th scope="col">Số điện thoại</th><th scope="col">Ghi chú</th><th scope="col">Trạng thái</th><th scope="col">Xóa</th></tr></thead>' +
     '<tbody id="sbthan" oninput="sbNhap(event)" onchange="sbDoi(event)" onkeydown="sbPhim(event)" onfocusout="sbRoi(event)"><tr><td colspan="19">Đang tải sổ...</td></tr></tbody></table></div>' +
     '<div style="height:12px"></div><button class="nut chinh" type="button" onclick="sbThemDong(true)">Thêm khách</button><button class="nut phu" type="button" onclick="taiSoBang()">Tải lại sổ</button>' +
