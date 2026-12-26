@@ -5,7 +5,9 @@
  * lenh: 'doc' đọc sổ một ngày; 'xoa' xóa một dòng; không có lenh là ghi mới hoặc sửa dòng (có dong).
  * Bản 3.8, phân quyền: chỉ chủ và tài khoản Quản trị được xóa dòng và sửa dòng cũ. Nhân viên chỉ sửa được dòng chính mình vừa ghi, trong 10 phút, để sửa chỗ gõ nhầm.
  *   Nhân viên đọc sổ hôm nay thì thấy cả ngày; đọc ngày cũ thì chỉ nhận dòng của kỹ thuật viên gửi kèm (nv), không có đường dẫn Sheet.
- * Bản 3.8: dòng ghi mới có bao = 1 (từ trang Nói để ghi khách) thì gửi một thư báo vào Gmail của chủ (người chạy Apps Script).
+ * Bản 3.8: dòng ghi mới có bao = 1 (từ trang Nói để ghi khách) thì gửi một thư báo vào Gmail của chủ.
+ * Bản 3.8.1: thư báo nhờ dự án "Nhận lịch app Thanh Tùng" gửi giùm (dự án đó đã có quyền gửi thư), nên dự án này không cần quyền gửi thư.
+ *   Cần khóa KHOA_BAO_THU trong Cài đặt dự án > Thuộc tính tập lệnh của CẢ HAI dự án, giống nhau. Khóa không ghi vào tệp này. Chưa có khóa thì bỏ qua thư, sổ vẫn ghi.
  * Mỗi tháng một file: tháng mới chưa có file thì tự chép từ file tháng 12/2026 và xóa dữ liệu cũ.
  *
  * Bản chép lưu trong kho. Bản đang chạy nằm trong dự án Apps Script "So khach Thanh Tung ban 3.6" trên Drive của chủ cơ sở.
@@ -19,6 +21,7 @@ var CHU_UID = 'EPIOJ1vyBZVkcJpvOWGOviNlR703';
 var FS = 'https://firestore.googleapis.com/v1/projects/thanhtungapp/databases/(default)/documents/';
 var COT = ['ten', 'hap', 'dichvu', 'combo', 'gtm', 'dienxung', 'giachoi', 'dsh', 'nv', 'tm', 'ck', 'sdt', 'diachi', 'namsinh', 'benhly', 'ghichu'];
 var COT_SO = ['hap', 'dichvu', 'combo', 'gtm', 'dienxung', 'giachoi', 'dsh', 'tm', 'ck'];
+var NHAN_LICH = 'https://script.google.com/macros/s/AKfycbzAdl70zMY0kLKM2J-Q88hZASaR_jvXuxxL5yfUKJ9AVgEBYHMuASrN4mT1VDCWXPJq/exec'; // dự án Nhận lịch, gửi thư giùm
 
 var LA_QL = false; // laNhanVien đặt: true khi là chủ hoặc tài khoản Quản trị
 
@@ -101,7 +104,7 @@ function docNgay(sh) {
   return ds;
 }
 
-/* Bản 3.8: thư báo khách mới cho chủ. Gửi lỗi thì bỏ qua, sổ vẫn ghi xong. Gmail thường cho gửi 100 thư mỗi ngày. */
+/* Bản 3.8.1: thư báo khách mới cho chủ, nhờ dự án Nhận lịch gửi (lenh 'baothu', kèm khóa KHOA_BAO_THU). Gửi lỗi thì bỏ qua, sổ vẫn ghi xong. */
 function baoChu(t, hang, ds, nguoi, luc) {
   try {
     var o = {}; COT.forEach(function (c, i) { o[c] = hang[i]; });
@@ -122,7 +125,10 @@ function baoChu(t, hang, ds, nguoi, luc) {
       'Khách của ' + (o.nv || 'người này') + ' hôm nay: ' + cua + '.', '',
       'Sổ ngày ' + t.ten + ': ' + t.ss.getUrl() + '#gid=' + t.sh.getSheetId()
     ].join('\n');
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), tieuDe, tho, { name: 'Sổ khách Thanh Tùng' });
+    var khoa = PropertiesService.getScriptProperties().getProperty('KHOA_BAO_THU');
+    if (!khoa) return;
+    UrlFetchApp.fetch(NHAN_LICH, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      payload: JSON.stringify({ lenh: 'baothu', khoa: khoa, tieude: tieuDe, noidung: tho }) });
   } catch (e) {}
 }
 
@@ -196,9 +202,4 @@ function doPost(e) {
   } catch (err) {
     return traVe({ ok: false, loi: String(err.message || err) });
   } finally { try { lock.releaseLock(); } catch (e2) {} }
-}
-
-/* Bản 3.8: chạy hàm này một lần trong trình soạn Apps Script để cấp quyền gửi thư (MailApp). Không gửi thư nào. */
-function capQuyenGuiThu() {
-  Logger.log('Còn gửi được ' + MailApp.getRemainingDailyQuota() + ' thư hôm nay. Quyền gửi thư đã cấp xong.');
 }
