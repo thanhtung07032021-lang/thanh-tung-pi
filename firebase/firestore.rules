@@ -1,4 +1,4 @@
-// Luật Firestore bản 3.7 (sửa 3): phân quyền Chủ, Quản trị, Nhân viên; thêm danh sách kỹ thuật viên.
+// Luật Firestore bản 3.8: phân quyền Chủ, Quản trị, Nhân viên; danh sách kỹ thuật viên có thêm số điện thoại và email (26/12/2026).
 // Dán toàn bộ tệp này vào Firebase > Firestore Database > Rules, rồi bấm Publish.
 // Khôi phục: dán lại tệp "Quy tắc Firestore đang chạy 13-12-2026" trên Drive, hoặc chọn bản cũ trong lịch sử Rules.
 rules_version = '2';
@@ -14,8 +14,18 @@ service cloud.firestore {
       return daDangNhap() && request.auth.token.email != null && request.auth.token.email_verified == true;
     }
     function hoSoNV() { return /databases/$(database)/documents/nhanvien/$(emailToi()); }
-    // Nhân viên: có tên trong danh sách nhanvien và đã xác minh email. Chủ luôn có quyền.
-    function laNhanVien() { return laChu() || (emailDaXacMinh() && exists(hoSoNV())); }
+    // Bản 3.8: tài khoản nhân viên đăng nhập bằng số điện thoại và mã 6 số. Quản lý tạo tài khoản này trong app,
+    // email có dạng nv<số điện thoại>.<lần cấp>@thanhtung07032021-lang.github.io, không nhận thư nên không xác minh được.
+    // Chỉ được tính là nhân viên khi hồ sơ nhanvien ghi đúng uid của tài khoản do quản lý tạo.
+    function laTaiKhoanSo() {
+      return daDangNhap() && request.auth.token.email != null
+        && request.auth.token.email.matches('^nv[0-9]{9,11}[.][0-9]{1,3}@thanhtung07032021-lang[.]github[.]io$');
+    }
+    // Nhân viên: có tên trong danh sách nhanvien và đã xác minh email, hoặc tài khoản số điện thoại đúng uid. Chủ luôn có quyền.
+    function laNhanVien() {
+      return laChu() || (emailDaXacMinh() && exists(hoSoNV()))
+        || (laTaiKhoanSo() && exists(hoSoNV()) && get(hoSoNV()).data.get('uid', '') == request.auth.uid);
+    }
     // Quản trị: nhân viên có vaiTro = 'quantri'. Chủ luôn có quyền.
     function laQuanTri() {
       return laChu() || (emailDaXacMinh() && exists(hoSoNV()) && get(hoSoNV()).data.get('vaiTro', 'nhanvien') == 'quantri');
@@ -49,6 +59,18 @@ service cloud.firestore {
         || (daDangNhap() && request.auth.token.email != null && emailToi() == email && chiDoi(['daXacNhan', 'lanVao', 'uid'])
             && request.resource.data.uid == request.auth.uid && request.resource.data.daXacNhan == false));
       allow delete: if laChu() || (laQuanTri() && laNguoiThuong(resource.data));
+    }
+
+    // ----- Bản 3.8: lần cấp mã đăng nhập của nhân viên dùng số điện thoại -----
+    // Khóa là mã băm số điện thoại. Chỉ có số lần cấp, không có tên hay số điện thoại. Ai cũng đọc được để đăng nhập.
+    match /dnnv/{khoa} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if laQuanTri() && khoa.size() == 64
+        && request.resource.data.keys().hasOnly(['ver', 'luc'])
+        && request.resource.data.ver is int && request.resource.data.ver >= 1 && request.resource.data.ver <= 999
+        && request.resource.data.luc is int;
+      allow delete: if laQuanTri();
     }
 
     // ----- Nhật ký việc: mỗi lần cộng điểm, ghi buổi, đổi thưởng, xóa nhầm -----
@@ -118,10 +140,13 @@ service cloud.firestore {
     // Nhân viên xem danh sách. Chủ và Quản trị thêm, sửa, bỏ tên.
     match /ktv/{id} {
       allow read: if laNhanVien();
+      // Bản 3.8: thêm số điện thoại (bắt buộc ở app) và email (không bắt buộc) của nhân viên.
       allow create, update: if laQuanTri()
-        && request.resource.data.keys().hasOnly(['ten', 'ngayThem'])
+        && request.resource.data.keys().hasOnly(['ten', 'ngayThem', 'sdt', 'email'])
         && chuHopLe(request.resource.data.ten, 40)
-        && (!('ngayThem' in request.resource.data) || (request.resource.data.ngayThem is string && request.resource.data.ngayThem.size() <= 20));
+        && (!('ngayThem' in request.resource.data) || (request.resource.data.ngayThem is string && request.resource.data.ngayThem.size() <= 20))
+        && (!('sdt' in request.resource.data) || (request.resource.data.sdt is string && request.resource.data.sdt.matches('^[0-9]{9,11}$')))
+        && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 100 && request.resource.data.email.matches('^[^@ ]+@[^@ ]+$')));
       allow delete: if laQuanTri();
     }
 

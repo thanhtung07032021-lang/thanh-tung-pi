@@ -1,0 +1,27 @@
+// Chạy: node kiem-thu/thu-ghi-khach.js . Kiểm phần hiểu câu của trang Nói để ghi khách.
+global.HIEU = require('../the/giong-noi.js');
+var P = require('../the/ghi-khach-noi.js'), n = 0, hong = 0, KTV = ['Hiển', 'Sinh', 'Đạt', 'Huy', 'Tùng'];
+function la(ten, a, b) { n++; a = JSON.stringify(a); b = JSON.stringify(b); if (a !== b) { hong++; console.log('HONG ' + ten + '\n   ra: ' + a + '\n   cần: ' + b); } }
+function c(t, x, buoc) { var r = P.cau(t, buoc || 'khach', KTV); la(t, [r.ten, r.chinh, r.them, r.combo, r.tra, r.tien, r.sdt, r.ktv], x); }
+c('hôm nay chú Tư một bấm huyệt toàn thân', ['chú Tư', 'toanthan', {}, false, '', null, '', '']);
+c('chương tư một bấm huyệt toàn thân', ['Chương Tư', 'toanthan', {}, false, '', null, '', '']);
+c('chú Tư, bấm huyệt toàn thân, giác hơi, tiền mặt', ['chú Tư', 'toanthan', { giachoi: 1 }, false, 'tm', null, '', '']);
+c('chị Út cổ vai gáy điện sinh học chuyển khoản', ['chị Út', 'covaigay', { dsh: 1 }, false, 'ck', null, '', '']);
+c('khách tên là Lê Văn Năm làm thắt lưng tiền mặt', ['Lê Văn Năm', 'thatlung', {}, false, 'tm', null, '', '']);
+c('anh Bảy combo toàn thân', ['anh Bảy', 'toanthan', {}, true, '', null, '', '']);
+c('cô Ba liệu trình bấm huyệt toàn thân Sinh làm', ['cô Ba', 'toanthan', {}, true, '', null, '', 'Sinh']);
+c('chú Sáu giác hơi', ['chú Sáu', 'giachoi', {}, false, '', null, '', '']);
+c('anh Tám điện sinh học', ['anh Tám', 'dshrieng', {}, false, '', null, '', '']);
+c('chị Hai thoát vị đĩa đệm, chạy giãn tĩnh mạch, điện xung, chuyển khoản 400 nghìn', ['chị Hai', 'thoatvi', { dienxung: 1, gtm: 1 }, false, 'ck', 400, '', '']);
+c('chị Hai suy giãn tĩnh mạch tiền mặt', ['chị Hai', 'tinhmach', {}, false, 'tm', null, '', '']);
+c('anh Chín châm cứu kết hợp bấm huyệt ba trăm rưỡi', ['anh Chín', 'chamcuubh', {}, false, '', 350, '', '']);
+c('anh Chín bấm huyệt', ['anh Chín', '', {}, false, '', null, '', '']);
+c('Hai thợ hồ toàn thân số điện thoại 0912 345 678 tiền mặt', ['Hai Thợ Hồ', 'toanthan', {}, false, 'tm', null, '0912345678', '']);
+c('em làm cho anh Mười toàn thân giác hơi hai lần', ['anh Mười', 'toanthan', { giachoi: 2 }, false, '', null, '', '']);
+c('chị Chín vật lý trị liệu trả tiền mặt và chuyển khoản', ['chị Chín', 'vltl', {}, false, 'hai', null, '', '']);
+c('Trần Văn Một', ['Trần Văn Một', '', {}, false, '', null, '', ''], 'ten');
+c('dạ chị Út', ['chị Út', '', {}, false, '', null, '', ''], 'ten');
+la('tiền ba trăm nghìn', P.timTien('ba trăm nghìn'), 300); la('tiền 250k', P.timTien('250k'), 250); la('tiền 450000 đồng', P.timTien('450000 đồng'), 450); la('tiền bốn trăm năm mươi', P.timTien('bốn trăm năm mươi nghìn'), 450); la('không tiền', P.timTien('toàn thân'), null);
+la('lệnh hết', P.lenh('hết rồi'), 'het'); la('lệnh còn', P.lenh('còn'), 'tiep'); la('lệnh đếm', P.lenh('hôm nay làm được bao nhiêu khách'), 'dem'); la('lệnh đúng', P.lenh('đúng rồi'), 'dongy'); la('lệnh hủy', P.lenh('hủy'), 'huy');
+la('ktv nói tên', P.timKTV('Sinh làm', KTV), 'Sinh'); la('ktv không nhầm', P.timKTV('chị Sinh bấm huyệt', KTV), 'Sinh');
+console.log((n - hong) + '/' + n + ' câu đạt'); process.exit(hong ? 1 : 0);
