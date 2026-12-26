@@ -118,6 +118,9 @@
   table.bangso input.so { width:52px; text-align:center; }
   table.bangso select[data-k="dv"] { min-width:210px; }
   table.bangso select[data-k="nv"] { min-width:110px; }
+  .tennv { font-weight:800; font-size:1.12em; text-transform:uppercase; }
+  .gkhang[data-n] span { font-weight:800; font-size:1.12em; text-transform:uppercase; }
+  select.chonnguoi:not(:has(option[value=""]:checked)) { font-weight:800; }
   table.bangso select[data-k="combo"] { min-width:92px; }
   table.bangso td .nut.do { font-size:14px; white-space:nowrap; width:auto; }
   table.bangso td.tt { font-size:13px; min-width:90px; }
@@ -149,6 +152,7 @@
     table.bangso input[data-k="ghichu"] { width:100%; min-width:90px !important; }
     table.bangso select[data-k="dv"] { width:100%; min-width:350px; font-size:19px; padding-left:2px; }
     table.bangso select[data-k="nv"] { width:100%; min-width:178px; }
+    table.bangso select[data-k="nv"]:not(:has(option[value=""]:checked)) { font-size:24px; font-weight:800; color:var(--xanh); opacity:1; }
     table.bangso select[data-k="combo"] { width:100%; min-width:128px; }
     table.bangso td.tt { font-size:18px; font-weight:700; line-height:1.25; min-width:84px; text-align:center; }
     table.bangso td .nut.do { font-size:18px; white-space:normal; line-height:1.15; min-width:84px; }
@@ -1433,38 +1437,45 @@ var SO_NV = ['Hiển', 'Sinh', 'Đạt', 'Huy', 'Tùng'];
 /* Bản 3.7: cột Dịch vụ không đếm tay nữa, mà tự ghi 1 khi chọn tên dịch vụ chính. */
 var SO_DV_THEM = SO_DV.filter(function (d) { return d[0] !== 'dichvu' && d[0] !== 'hap'; });
 var _tenNV = null;
-function dsTenNV() { return _tenNV && _tenNV.length ? _tenNV : (docJSON('tt_tennv', null) || SO_NV); }
+function dsTenNV() { return boQuay(_tenNV && _tenNV.length ? _tenNV : (docJSON('tt_tennv', null) || SO_NV)); }
+/* Người chỉ ghi sổ ở quầy, không làm khách: không có tên trong ô Kỹ thuật viên, và đăng nhập thì ô đó để chữ Chọn (lời anh Tùng 26/12/2026). */
+var TEN_QUAY = ['ngọc mỹ'];
+function laQuay(ten) { var t = ' ' + String(ten || '').normalize('NFC').toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim(); return TEN_QUAY.some(function (q) { return t.slice(-q.length - 1) === ' ' + q; }); }
+function boQuay(ds) { return ds.filter(function (n) { return !laQuay(n); }); }
+function mayQuay() { try { return quyenNV() > 0 && !laChuMay() && laQuay(localStorage.getItem('tt_nvten') || localStorage.getItem('tt_ten')); } catch (e) { return false; } }
+/* Tên kỹ thuật viên hiện chữ hoa, giá trị lưu vào sổ vẫn là tên thường. */
+function luaChonNV(ds, chon, coTrong) { return (coTrong ? '<option value="">Chọn</option>' : '') + ds.map(function (n) { return '<option value="' + esc(n) + '"' + (n === chon ? ' selected' : '') + '>' + esc(n.toLocaleUpperCase('vi')) + '</option>'; }).join(''); }
 /* Người làm mặc định theo tài khoản nhân viên đang đăng nhập. Chủ, hoặc tài khoản không trùng tên ai, thì trả về ''. */
 function nguoiTheoTK() {
   if (!window.GKH || quyenNV() < 1 || laChuMay()) return '';
   try { var t = localStorage.getItem('tt_nvten'); return t === null ? '' : GKH.nguoiCuaTK(t || localStorage.getItem('tt_ten') || '', dsTenNV()); } catch (e) { return ''; }
 }
-function nguoiMacDinh() { var n = nguoiTheoTK(); try { return n || localStorage.getItem('tt_nguoilam') || ''; } catch (e) { return n; } }
+function nguoiMacDinh() { if (mayQuay()) return ''; var n = nguoiTheoTK(); try { return n || localStorage.getItem('tt_nguoilam') || ''; } catch (e) { return n; } }
 function oChonNguoi(id, nhan) {
   var cu = nguoiMacDinh();
   var ds = dsTenNV().slice(); if (cu && ds.indexOf(cu) < 0) ds.push(cu);
-  return '<label for="' + id + '">' + nhan + '</label><select id="' + id + '" class="chonnguoi" onchange="this.dataset.tay=1">' + ds.map(function (n) { return '<option' + (n === cu ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>';
+  return '<label for="' + id + '">' + nhan + '</label><select id="' + id + '" class="chonnguoi" onchange="this.dataset.tay=1">' + luaChonNV(ds, cu, mayQuay()) + '</select>';
 }
 function apTenNV(ds) {
-  _tenNV = ds; ghiJSON('tt_tennv', ds);
+  ds = boQuay(ds); _tenNV = ds; ghiJSON('tt_tennv', ds);
   var cu = nguoiMacDinh();
   [].forEach.call(document.querySelectorAll('select.chonnguoi'), function (sel) {
     /* Ô trong bảng: dòng đã ghi thì giữ nguyên tên trong sổ; chỉ dòng mới còn trống mới lấy tên mặc định. */
     if (sel.getAttribute('data-k') === 'nv') {
       var h = SB.ds[+sel.getAttribute('data-i')]; if (!h || sel === document.activeElement) return;
-      if (!h.dong && !h.tayNV && !String(h.ten).trim() && cu) h.nv = cu;
+      if (!h.dong && !h.tayNV && !String(h.ten).trim() && (cu || mayQuay())) h.nv = cu;
       var d3 = ds.slice(); if (h.nv && d3.indexOf(h.nv) < 0) d3.push(h.nv);
-      sel.innerHTML = '<option value="">Chọn</option>' + d3.map(function (n) { return '<option' + (n === h.nv ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join(''); return;
+      sel.innerHTML = luaChonNV(d3, h.nv, true); return;
     }
-    var chon = (sel.dataset.tay || (sel.id === 'sonv' && SO.sua) ? sel.value : cu) || sel.value, dd = ds.slice(); if (chon && dd.indexOf(chon) < 0) dd.push(chon);
-    sel.innerHTML = dd.map(function (n) { return '<option' + (n === chon ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+    var chon = (sel.dataset.tay || (sel.id === 'sonv' && SO.sua) ? sel.value : cu) || (mayQuay() && !sel.dataset.tay ? '' : sel.value), dd = ds.slice(); if (chon && dd.indexOf(chon) < 0) dd.push(chon);
+    sel.innerHTML = luaChonNV(dd, chon, mayQuay());
   });
   if (window.GK && GK.apTK) GK.apTK();
 }
 /* Ghi hoặc sửa xong một khách thì ô người làm trở lại nhân viên đang đăng nhập. */
-function veMacDinhNV() { var o = document.getElementById('sonv'), n = nguoiTheoTK(); if (o && n) { o.value = n; delete o.dataset.tay; } }
+function veMacDinhNV() { var o = document.getElementById('sonv'), n = nguoiTheoTK(); if (o && (n || mayQuay())) { o.value = n; delete o.dataset.tay; } }
 /* Tên trong hồ sơ nhân viên về sau khi trang đã vẽ: đặt lại người làm mặc định ở những ô chưa ai chọn. */
-function apNguoiTK() { if (nguoiTheoTK()) apTenNV(dsTenNV()); }
+function apNguoiTK() { if (nguoiTheoTK() || mayQuay()) apTenNV(dsTenNV()); }
 /* Bản 3.7: ô chọn lấy tên kỹ thuật viên (mục Kỹ thuật viên). Chưa có kỹ thuật viên nào thì dùng tên nhân viên như cũ. */
 function taiTenNV() {
   taiKTV(function (l0, dk) {
@@ -1780,7 +1791,7 @@ function suaDongSo(i) {
   document.getElementById('soten').value = r.ten || ''; document.getElementById('sosdt').value = String(r.sdt || '').replace(/\D/g, '');
   var tm0 = +r.tm || 0, ck0 = +r.ck || 0; document.getElementById('sotientra').value = (tm0 + ck0) || ''; document.getElementById('sock').value = tm0 && ck0 ? ck0 : ''; var g0 = sbTachGhiChu(r.ghichu); document.getElementById('soghichu').value = g0.ghichu; datDVChinh(g0.dv); document.getElementById('sotra').value = tm0 && ck0 ? 'hai' : ck0 ? 'ck' : 'tm'; doiTraSo();
   SO_DV.forEach(function (d) { datDV(d[0], +r[d[0]] || 0); });
-  var sel = document.getElementById('sonv'); if (sel && r.nv) { if (![].some.call(sel.options, function (o) { return o.value === r.nv; })) { var o = document.createElement('option'); o.textContent = r.nv; sel.appendChild(o); } sel.value = r.nv; }
+  var sel = document.getElementById('sonv'); if (sel && r.nv) { if (![].some.call(sel.options, function (o) { return o.value === r.nv; })) { var o = document.createElement('option'); o.value = r.nv; o.textContent = String(r.nv).toLocaleUpperCase('vi'); sel.appendChild(o); } sel.value = r.nv; }
   var b = document.getElementById('nutso'); if (b) b.textContent = 'Lưu sửa dòng của ' + r.ten;
   var h = document.getElementById('nuthuysua'); if (h) h.className = 'nut phu';
   baoNV('Đang sửa dòng của ' + r.ten + '. Sửa xong bấm Lưu sửa. Sửa dòng không cộng điểm thêm.');
@@ -1952,7 +1963,7 @@ function sbO(i, k, r) {
   var n = 'dòng ' + (i + 1), v = r[k] == null ? '' : String(r[k]);
   if (k === 'them') return sbOThem(i, r);
   if (k === 'dv') { var ds = sbDichVu(), co = !v || ds.some(function (d) { return d[0] === v; }); return '<select data-i="' + i + '" data-k="dv" aria-label="Dịch vụ, ' + n + '"><option value="">Chọn</option>' + ds.map(function (d) { return '<option value="' + esc(d[0]) + '"' + (d[0] === v ? ' selected' : '') + '>' + esc(d[0] + ', ' + d[1]) + '</option>'; }).join('') + (co ? '' : '<option selected value="' + esc(v) + '">' + esc(v) + '</option>') + '</select>'; }
-  if (k === 'nv') { var dk = dsTenNV().slice(); if (v && dk.indexOf(v) < 0) dk.push(v); return '<select class="chonnguoi" data-i="' + i + '" data-k="nv" aria-label="Kỹ thuật viên, ' + n + '"><option value="">Chọn</option>' + dk.map(function (t) { return '<option' + (t === v ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>'; }
+  if (k === 'nv') { var dk = dsTenNV().slice(); if (v && dk.indexOf(v) < 0) dk.push(v); return '<select class="chonnguoi" data-i="' + i + '" data-k="nv" aria-label="Kỹ thuật viên, ' + n + '">' + luaChonNV(dk, v, true) + '</select>'; }
   /* Combo: ô chọn thay cho gõ số; bấm phím 1 là chọn combo. */
   if (k === 'combo') { var cb = +v > 0 ? v : ''; return '<select data-i="' + i + '" data-k="combo" aria-label="Combo, ' + n + '"><option value="">Chọn</option><option value="1"' + (cb === '1' ? ' selected' : '') + '>1 combo</option>' + (cb && cb !== '1' ? '<option selected value="' + esc(cb) + '">' + esc(cb) + ' combo</option>' : '') + '</select>'; }
   var dv = null; SO_DV.forEach(function (d) { if (d[0] === k) dv = d[1]; });
@@ -1977,9 +1988,9 @@ function sbTong() {
   SB.ds.forEach(function (r) { if (!String(r.ten).trim()) return; so++; var a = +r.tm || 0, c = +r.ck || 0; tm += a; ck += c; var n = r.nv || 'Chưa chọn kỹ thuật viên'; theo[n] = theo[n] || { so: 0, tien: 0, cb: 0 }; theo[n].so++; if (+r.combo > 0) theo[n].cb++; theo[n].tien += a + c; });
   var ql = laQLSo(), nn = sbNgay().slice(8, 10) + '/' + sbNgay().slice(5, 7);
   if (SB.rieng) { o.innerHTML = '<h2>Ngày ' + nn + ', khách của ' + esc(SB.rieng) + ': ' + so + ' khách</h2><p>Tiền khách của ' + esc(SB.rieng) + ': ' + docTien(tm + ck) + '.</p>' + hc + '<p>Ngày cũ, nhân viên chỉ xem khách của kỹ thuật viên đang chọn ở ô phía trên bảng.</p>'; return; }
-  if (!ql) { o.innerHTML = '<h2>Tổng ngày ' + nn + ': ' + so + ' khách</h2>' + hc + '<h2>Theo từng kỹ thuật viên</h2>' + (Object.keys(theo).length ? '<ul class="gia">' + Object.keys(theo).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (n) { return '<li><span>' + esc(n) + '</span><b>' + theo[n].so + ' khách' + (theo[n].cb ? ', có ' + theo[n].cb + ' combo' : '') + '</b></li>'; }).join('') + '</ul>' : '<p>Chưa có khách.</p>') + '<p>Tổng tiền cả ngày chỉ quản lý xem.</p>'; return; }
+  if (!ql) { o.innerHTML = '<h2>Tổng ngày ' + nn + ': ' + so + ' khách</h2>' + hc + '<h2>Theo từng kỹ thuật viên</h2>' + (Object.keys(theo).length ? '<ul class="gia">' + Object.keys(theo).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (n) { return '<li><span><b class="tennv" style="color:inherit">' + esc(n) + '</b></span><b>' + theo[n].so + ' khách' + (theo[n].cb ? ', có ' + theo[n].cb + ' combo' : '') + '</b></li>'; }).join('') + '</ul>' : '<p>Chưa có khách.</p>') + '<p>Tổng tiền cả ngày chỉ quản lý xem.</p>'; return; }
   o.innerHTML = '<h2>Tổng ngày ' + nn + ': ' + so + ' khách</h2><p>Tiền mặt ' + docTien(tm) + ', chuyển khoản ' + docTien(ck) + ', cộng ' + docTien(tm + ck) + '.</p>' + hc +
-    '<h2>Theo từng kỹ thuật viên</h2>' + (Object.keys(theo).length ? '<ul class="gia">' + Object.keys(theo).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (n) { return '<li><span>' + esc(n) + ': ' + theo[n].so + ' khách' + (theo[n].cb ? ', có ' + theo[n].cb + ' combo' : '') + '</span><b>' + docTien(theo[n].tien) + '</b></li>'; }).join('') + '</ul>' : '<p>Chưa có khách.</p>');
+    '<h2>Theo từng kỹ thuật viên</h2>' + (Object.keys(theo).length ? '<ul class="gia">' + Object.keys(theo).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (n) { return '<li><span><b class="tennv" style="color:inherit">' + esc(n) + '</b>: ' + theo[n].so + ' khách' + (theo[n].cb ? ', có ' + theo[n].cb + ' combo' : '') + '</span><b>' + docTien(theo[n].tien) + '</b></li>'; }).join('') + '</ul>' : '<p>Chưa có khách.</p>');
 }
 function sbThemDong(focus) {
   SB.ds.push(sbDongMoi()); var b = document.getElementById('sbthan'); if (!b) return;
