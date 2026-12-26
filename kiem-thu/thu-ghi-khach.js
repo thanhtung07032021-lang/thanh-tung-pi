@@ -27,4 +27,6 @@ la('ktv nói tên', P.timKTV('Sinh làm', KTV), 'Sinh'); la('ktv không nhầm',
 [['xinh', 'Sinh'], ['Sinh', 'Sinh'], ['dạ em là Sinh', 'Sinh'], ['Sinh ạ', 'Sinh'], ['xin', 'Sinh'], ['sin', 'Sinh'], ['hiện', 'Hiển'], ['Hiền', 'Hiển'], ['hiểng', 'Hiển'], ['đạt', 'Đạt'], ['Đạc', 'Đạt'], ['huy', 'Huy'], ['Hui', 'Huy'], ['tùng', 'Tùng'], ['tung', 'Tùng'], ['anh Tùng', 'Tùng'], ['người làm là Đạt', 'Đạt'],
   ['xin chào', ''], ['chú Tư', ''], ['bấm huyệt toàn thân', ''], ['giác hơi', ''], ['Lan', ''], ['hết rồi', '']].forEach(function (x) { la('người làm: ' + x[0], P.timNguoi(x[0], KTV), x[1]); });
 la('hai người gần âm thì hỏi lại', P.timNguoi('hien', ['Hiển', 'Hiền']), ''); la('đúng dấu thì nhận', P.timNguoi('hiền', ['Hiển', 'Hiền']), 'Hiền'); la('tên hai chữ', P.timNguoi('mĩ', ['Ngọc Mỹ', 'Đạt']), 'Ngọc Mỹ');
+[['Sinh', 'Sinh'], ['Nguyễn Văn Sinh', 'Sinh'], ['sinh ', 'Sinh'], ['Quầy', ''], ['', ''], ['Xinh', ''], ['Hiền', '']].forEach(function (x) { la('tài khoản: ' + x[0], P.nguoiCuaTK(x[0], KTV), x[1]); });
+la('tài khoản trùng hai người', P.nguoiCuaTK('Lê Văn Hùng', ['Hùng', 'hùng']), ''); la('tên hai chữ trong danh sách', P.nguoiCuaTK('Mỹ', ['Ngọc Mỹ', 'Đạt']), 'Ngọc Mỹ');
 console.log((n - hong) + '/' + n + ' câu đạt'); process.exit(hong ? 1 : 0);
