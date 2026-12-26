@@ -169,14 +169,17 @@ function tinh(k) {
   var ck = k.tra === 'ck' ? tong : k.tra === 'hai' ? Math.min(+k.ck || 0, tong) : 0;
   return { tong: tong, tm: tong - ck, ck: ck, ten: d ? d[1] : '' };
 }
+/* Khách combo mà không còn tiền phải thu thì bỏ cách trả đã chọn trước đó (sửa 26/12/2026). */
+function comboKhongThu(k) { return !!(k.combo && k.chinh && tinh(k).tong === 0); }
 function moTaDV(k) {
   var t = tinh(k), them = THU_THEM.filter(function (x) { return k.them[x]; }).map(function (x) { return TEN_THEM[x] + (k.them[x] > 1 ? ' ' + k.them[x] + ' lần' : ''); });
   return t.ten + (k.dvNha ? ' (' + k.dvNha + ')' : '') + (them.length ? ', làm thêm ' + them.join(', ') : '');
 }
 function tongCoSo() {
   var tm = 0, ck = 0; (SOHN || []).forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; });
-  return 'Cả cơ sở hôm nay ' + (SOHN || []).length + ' khách, tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn.';
+  return 'Cả cơ sở hôm nay ' + (SOHN || []).length + ' khách, tiền mặt ' + tm + ' nghìn, chuyển khoản ' + ck + ' nghìn, cộng ' + (tm + ck) + ' nghìn.' + chuCombo();
 }
+function chuCombo() { var c = (SOHN || []).filter(function (r) { return +r.combo > 0; }); return c.length ? ' Có ' + c.length + ' khách combo: ' + c.map(function (r) { return String(r.ten).replace(/^'/, '') + (r.nv ? ', ' + r.nv + ' làm' : ''); }).join('; ') + '.' : ''; }
 /* Thành tích đội ngũ hôm nay: mọi nhân viên xem được số khách của từng người trong ngày, để biết mình và các bạn. Ngày cũ thì chỉ xem của mình (Thành quả tháng). */
 function bangHomNay() {
   var dem = {}, ds = []; (SOHN || []).forEach(function (r) { var n = String(r.nv || '').trim() || 'Chưa ghi người làm'; dem[n] = (dem[n] || 0) + 1; });
@@ -191,7 +194,7 @@ function conHuongDan() {
 function demKhach(ten) { return (SOHN || []).filter(function (r) { return String(r.nv || '').trim() === ten; }).length; }
 function tomTat() {
   var k = ST.k, t = tinh(k);
-  var tra = k.combo && !t.tong ? 'khách combo đã trả trước, ghi 0 đồng' : (t.tong + ' nghìn, ' + (k.tra === 'ck' ? 'chuyển khoản' : k.tra === 'hai' ? 'tiền mặt ' + t.tm + ' nghìn và chuyển khoản ' + t.ck + ' nghìn' : 'tiền mặt'));
+  var tra = k.combo && !t.tong ? 'khách combo' : (t.tong + ' nghìn, ' + (k.tra === 'ck' ? 'chuyển khoản' : k.tra === 'hai' ? 'tiền mặt ' + t.tm + ' nghìn và chuyển khoản ' + t.ck + ' nghìn' : 'tiền mặt'));
   var trung = (SOHN || []).filter(function (r) { return String(r.ten).trim().toLowerCase() === k.ten.toLowerCase(); }).length;
   return 'Em đọc lại: khách ' + k.ten + ', ' + thuong(moTaDV(k)) + (k.combo && t.tong ? ', khách combo' : '') + ', ' + tra + (k.sdt ? ', số điện thoại ' + H.docSDT(k.sdt) : '') + ', ' + ST.ktv + ' làm.' +
     (trung ? ' Lưu ý: sổ hôm nay đã có ' + trung + ' dòng tên ' + k.ten + '.' : '') + ' Đúng thì nói "đúng" hoặc bấm Ghi vào sổ. Sai chỗ nào thì nói lại chỗ đó.';
@@ -217,7 +220,7 @@ function hoi(b) {
   return '';
 }
 function dat(b, dau) { ST.buoc = b; dau = String(dau || '').trim(); ST.cau = (dau ? dau + ' ' : '') + hoi(b); ve(); }
-function tiep(dau) { dat(buocKe(), dau); }
+function tiep(dau) { if (comboKhongThu(ST.k)) { ST.k.tra = ''; ST.k.ck = null; } dat(buocKe(), dau); }
 /* Gộp câu mới vào khách đang ghi. Chỉ đổi phần câu mới có nói tới. */
 function ghep(r, b) {
   var k = ST.k;
@@ -231,7 +234,7 @@ function ghep(r, b) {
   if (/không (làm )?(giác hơi|điện sinh học|điện xung|chạy giãn)|bỏ (giác hơi|điện sinh học|điện xung|chạy giãn)/.test(r.goc.toLowerCase())) {
     THU_THEM.forEach(function (x) { if (new RegExp('(không (làm )?|bỏ )' + TEN_THEM[x]).test(r.goc.toLowerCase())) delete k.them[x]; });
   }
-  if (r.combo) k.combo = true;
+  if (r.combo) { k.combo = true; k.tien = null; }
   if (r.tra) k.tra = r.tra;
   if (r.sdt) k.sdt = r.sdt;
   if (b === 'ck' && r.tien != null) k.ck = r.tien;
@@ -284,7 +287,7 @@ function chonKTV(n) {
 GK.chonKTV = function (n) { if (ST && !ST.dang) chonKTV(n); };
 GK.chonDV = function (id) { if (!ST || ST.dang) return; ST.k.chinh = id; ST.k.chungHoi = false; tiep(); };
 GK.chonTra = function (tra) { if (!ST || ST.dang) return; ST.k.tra = tra; if (tra !== 'hai') ST.k.ck = null; tiep(); };
-GK.combo = function () { if (!ST || ST.dang) return; ST.k.combo = !ST.k.combo; tiep(ST.k.combo ? 'Đã đánh dấu khách combo.' : 'Đã bỏ combo.'); };
+GK.combo = function () { if (!ST || ST.dang) return; ST.k.combo = !ST.k.combo; ST.k.tien = null; tiep(ST.k.combo ? '' : 'Đã bỏ combo.'); };
 GK.themMon = function (x) { if (!ST || ST.dang) return; if (ST.k.them[x]) delete ST.k.them[x]; else ST.k.them[x] = 1; tiep(); };
 GK.huyKhach = function () { if (!ST || ST.dang) return; ST.k = moiKhach(); dat('khach', 'Em đã bỏ khách đang ghi, chưa ghi gì vào sổ.'); };
 GK.doiKTV = function () { if (ST && ST.dang) return; ST = moi(''); dat('ktv'); };
@@ -424,7 +427,7 @@ function khung() {
   if (b === 'tomtat') s += nut('Ghi vào sổ', 'GK.ghi()', 'chinh') + nut('Bỏ khách này', 'GK.huyKhach()', 'do');
   if (b === 'dv' || b === 'tomtat') s += '<h2 class="gnh">Dịch vụ</h2>' + dvSo().map(function (d) { return chon(d[1] + ', ' + chuTien(d[2]), ST.k.chinh === d[0], "GK.chonDV('" + d[0] + "')"); }).join('');
   if (b === 'tomtat') s += '<h2 class="gnh">Làm thêm</h2>' + THU_THEM.map(function (x) { var co = !!ST.k.them[x], t = TEN_THEM[x]; return hang(t.charAt(0).toUpperCase() + t.slice(1) + (giaThem(x) ? ', ' + chuTien(giaThem(x)) : ''), co ? 'Đã thêm' : 'Thêm', "GK.themMon('" + x + "')", co); }).join('');
-  if (b === 'tra' || b === 'tomtat') s += '<h2 class="gnh">Cách trả</h2>' + [['tm', 'Tiền mặt'], ['ck', 'Chuyển khoản'], ['hai', 'Cả hai']].map(function (x) { return chon(x[1], ST.k.tra === x[0], "GK.chonTra('" + x[0] + "')"); }).join('') + chon('Khách combo', ST.k.combo, 'GK.combo()');
+  if (b === 'tra' || b === 'tomtat') s += '<h2 class="gnh">Cách trả</h2>' + (comboKhongThu(ST.k) ? [] : [['tm', 'Tiền mặt'], ['ck', 'Chuyển khoản'], ['hai', 'Cả hai']]).map(function (x) { return chon(x[1], ST.k.tra === x[0], "GK.chonTra('" + x[0] + "')"); }).join('') + chon('Khách combo', ST.k.combo, 'GK.combo()');
   if (b === 'tiep') s += nut('Ghi tiếp', 'GK.con(true)', 'chinh') + nut('Hết rồi', 'GK.con(false)');
   s += '<label for="gkgo">Hoặc gõ câu</label><input id="gkgo" maxlength="300" autocomplete="off" onkeydown="if(event.key===\'Enter\')GK.go()"><div style="height:10px"></div>' + nut('Gửi', 'GK.go()') + '</section>';
   if (ST.ktv) s += '<section class="the">' + hang('Thành quả tháng này', 'Xem', 'GK.thang()') + '</section>';

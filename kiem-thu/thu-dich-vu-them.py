@@ -10,7 +10,7 @@ with sync_playwright() as p:
     g.evaluate("window.GUI=[];soGoi=function(k,d,x){if(k==='POST'){GUI.push(JSON.parse(JSON.stringify(d)));setTimeout(function(){x(null,{ok:true,dong:3})},50)}};congDiemTuSo=function(a,b,x){x('')};GIA_LAM_THEM.gtm=50;GIA_LAM_THEM.dienxung=50;GIA_LAM_THEM.giachoi=100;GIA_LAM_THEM.dsh=100;SB.ds=[sbDongMoi()];sbVe()")
     T='#sbd0 '; g.fill(T+'[data-k=ten]','Khách thử')
     o=T+'[data-k=them]'; chu=lambda:g.evaluate("document.querySelector('#sbd0 [data-k=them]').options[0].textContent"); tm=lambda:g.input_value(T+'[data-k=tm]')
-    la('Chưa chọn thì ghi Dịch vụ thêm',chu()=='Dịch vụ thêm',chu())
+    la('Chưa chọn thì ghi Chọn',chu()=='Chọn',chu())
     for k in ('gtm','dienxung','giachoi','dsh'): g.select_option(o,k)
     g.select_option(T+'[data-k=dv]','Bấm huyệt toàn thân')
     la('4 món làm thêm và toàn thân ra 600',tm()=='600',tm()); la('Ô ghi tên các món đã chọn',chu()=='Giãn tĩnh mạch, Điện xung, Giác hơi, Điện sinh học',chu())
