@@ -197,3 +197,8 @@ function doPost(e) {
     return traVe({ ok: false, loi: String(err.message || err) });
   } finally { try { lock.releaseLock(); } catch (e2) {} }
 }
+
+/* Bản 3.8: chạy hàm này một lần trong trình soạn Apps Script để cấp quyền gửi thư (MailApp). Không gửi thư nào. */
+function capQuyenGuiThu() {
+  Logger.log('Còn gửi được ' + MailApp.getRemainingDailyQuota() + ' thư hôm nay. Quyền gửi thư đã cấp xong.');
+}
