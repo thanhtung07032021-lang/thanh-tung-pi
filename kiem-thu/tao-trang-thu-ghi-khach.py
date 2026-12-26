@@ -50,6 +50,14 @@ kiemNV = function (cb) { var q = +localStorage.getItem('tt_nv') || 0; if (cb) cb
 taiDiem = function () { var o = document.getElementById('diem'); if (o) o.innerHTML = '<h2>Phiếu tích điểm</h2><p>Bạn có 7 điểm (số mẫu). Đủ 10 điểm đổi 1 lần giác hơi.</p>'; };
 taiPhieu = function () { var o = document.getElementById('phieu'); if (o) o.innerHTML = '<h2>Phiếu liệu trình</h2><p>Chưa có phiếu liệu trình (mẫu).</p>'; };
 /* Trang thu: doi quyen de xem thu */
+window.thuMo = function (che) {
+  localStorage.setItem('tt_nv', '1'); localStorage.setItem('tt_ten', 'Nhân viên (mẫu)');
+  [].forEach.call(document.querySelectorAll('#thuquyen button[data-q]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-q') === '1')); });
+  var h = '#/nhanvien/' + che; if (location.hash === h) veTrang(); else location.hash = h;
+  setTimeout(function () { var t = document.querySelector('#noidung h1, #noidung h2'); if (t) { t.setAttribute('tabindex', '-1'); t.focus(); } }, 400);
+};
+/* Mở từ đường dẫn có ?trang=lich (nếu trang chứa chuyển được) */
+try { var _q = /[?&]trang=(lich|noi|so)/.exec(location.search) || /trang=(lich|noi|so)/.exec(location.hash); if (_q) setTimeout(function () { thuMo(_q[1]); }, 300); } catch (e) {}
 window.thuQuyen = function (q) {
   localStorage.setItem('tt_nv', String(q)); localStorage.setItem('tt_ten', q === 2 ? 'Quản lý (mẫu)' : q === 1 ? 'Nhân viên (mẫu)' : 'Khách thành viên (mẫu)');
   [].forEach.call(document.querySelectorAll('#thuquyen button'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-q') === q)); });
@@ -79,7 +87,7 @@ for f in ['qrcode.js', 'giong-noi.js', 'ghi-khach-noi.js']:
     s = r(s, '<script src="' + f + '"></script>', '<script src="../the/' + f + '"></script>') if f != 'ghi-khach-noi.js' else r(s, '<script src="' + f + '"></script>', '<script src="ghi-khach-noi.js"></script>')
 s = s.replace('<script src="jsQR.js"></script>', '<script src="../the/jsQR.js"></script>')
 i = s.index('<head>') + 6; s = s[:i] + '\n' + GIA + s[i:]
-s = r(s, '<div id="noidung"></div>', '<p id="baothu" style="margin:0;padding:12px 16px;background:#FFF1CC;color:#4A3500;font-weight:700">Trang nghe thử. Không ghi gì vào sổ khách thật, không gửi thư.</p><div id="thuquyen" role="group" aria-label="Xem thử với quyền" style="padding:8px 16px;background:#FFF8E1"><p style="margin:0 0 6px;font-weight:700">Xem thử với quyền:</p><button class="nut phu" type="button" data-q="2" aria-pressed="true" onclick="thuQuyen(2)">Quản lý</button><button class="nut phu" type="button" data-q="1" aria-pressed="false" onclick="thuQuyen(1)">Nhân viên</button><button class="nut phu" type="button" data-q="0" aria-pressed="false" onclick="thuQuyen(0)">Thành viên</button></div>\n<div id="noidung"></div>')
+s = r(s, '<div id="noidung"></div>', '<p id="baothu" style="margin:0;padding:12px 16px;background:#FFF1CC;color:#4A3500;font-weight:700">Trang nghe thử. Không ghi gì vào sổ khách thật, không gửi thư.</p><div id="thuquyen" role="group" aria-label="Xem thử với quyền" style="padding:8px 16px;background:#FFF8E1"><p style="margin:0 0 6px;font-weight:700">Xem thử với quyền:</p><button class="nut phu" type="button" data-q="2" aria-pressed="true" onclick="thuQuyen(2)">Quản lý</button><button class="nut phu" type="button" data-q="1" aria-pressed="false" onclick="thuQuyen(1)">Nhân viên</button><button class="nut phu" type="button" data-q="0" aria-pressed="false" onclick="thuQuyen(0)">Thành viên</button><p style="margin:10px 0 6px;font-weight:700">Mở thẳng trang của nhân viên:</p><button class="nut chinh" type="button" onclick="thuMo(\'lich\')">Lịch hẹn, đặt lịch cho khách</button><button class="nut phu" type="button" onclick="thuMo(\'noi\')">Nói để ghi khách</button><button class="nut phu" type="button" onclick="thuMo(\'so\')">Sổ khách hôm nay</button></div>\n<div id="noidung"></div>')
 s = r(s, '\nveTrang();\nvuaChuTab();', SO_GIA)
 g = open('the/ghi-khach-noi.js', encoding='utf8').read()
 g = r(g, "'Đã ghi ' + ten + ' vào sổ ngày '", "'Thử thành công, không ghi vào sổ thật. Ở bản thật, em sẽ nói: Đã ghi ' + ten + ' vào sổ ngày '")
