@@ -1,7 +1,7 @@
 import { initializeTestEnvironment, assertSucceeds as ok, assertFails as no } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, collection, query, where, getDocs } from 'firebase/firestore';
 import fs from 'fs';
-const env = await initializeTestEnvironment({ projectId: 'thanhtungapp', firestore: { rules: fs.readFileSync(new URL('./firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8085 } });
+const env = await initializeTestEnvironment({ projectId: 'thanhtungapp', firestore: { rules: fs.readFileSync(new URL('./firestore-khoa-3.9.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8085 } });
 const K = 'a'.repeat(64);
 await env.withSecurityRulesDisabled(async c => { const d = c.firestore();
   await setDoc(doc(d, 'nhanvien/nv@x.com'), { email: 'nv@x.com', ten: 'Mỹ', vaiTro: 'nhanvien' });

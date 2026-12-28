@@ -1,4 +1,4 @@
-# Thu tron luong gan the tai quay, giao dien that noi voi may chu Firestore GIA LAP (127.0.0.1:8085) va luat firebase/firestore.rules. Khong cham du lieu that.
+# Thu tron luong gan the tai quay, giao dien that noi voi may chu Firestore GIA LAP (127.0.0.1:8085) va luat firebase/firestore-khoa-3.9.rules. Khong cham du lieu that.
 # Chay bo gia lap Firestore cong 8085 truoc, roi: python3 kiem-thu/thu-gan-the.py
 import os,json,base64,time,urllib.request
 from playwright.sync_api import sync_playwright
@@ -11,7 +11,7 @@ def goi(m,u,b=None,h={}):
         with op.open(r) as x: return x.status,x.read()
     except urllib.error.HTTPError as e: return e.code,e.read()
 D='/v1/projects/thanhtungapp/databases/(default)/documents/'; CHU={'Authorization':'Bearer owner'}
-print(goi('PUT','/emulator/v1/projects/thanhtungapp:securityRules',json.dumps({'rules':{'files':[{'name':'r','content':open('firebase/firestore.rules',encoding='utf-8').read()}]}}).encode())[0])
+print(goi('PUT','/emulator/v1/projects/thanhtungapp:securityRules',json.dumps({'rules':{'files':[{'name':'r','content':open('firebase/firestore-khoa-3.9.rules',encoding='utf-8').read()}]}}).encode())[0])
 goi('DELETE','/emulator/v1/projects/thanhtungapp/databases/(default)/documents')
 S=lambda o:{'fields':{k:({'integerValue':str(v)} if isinstance(v,int) else {'stringValue':v}) for k,v in o.items()}}
 goi('PATCH',D+'nhanvien/nv@x.com',json.dumps(S({'email':'nv@x.com','ten':'Hiển','vaiTro':'nhanvien'})).encode(),CHU)
