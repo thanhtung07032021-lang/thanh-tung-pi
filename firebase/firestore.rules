@@ -1,4 +1,5 @@
-// Luật Firestore bản 3.8: phân quyền Chủ, Quản trị, Nhân viên; danh sách kỹ thuật viên có thêm số điện thoại và email (26/12/2026).
+// Luật Firestore bản 3.9 (khóa thẻ khách, CHƯA đăng, phải đi cùng app bản mới): khách chỉ đọc thẻ đã được nhân viên gắn tại quầy.
+// Từ bản 3.8: phân quyền Chủ, Quản trị, Nhân viên; danh sách kỹ thuật viên có thêm số điện thoại và email (26/12/2026).
 // Dán toàn bộ tệp này vào Firebase > Firestore Database > Rules, rồi bấm Publish.
 // Khôi phục: dán lại tệp "Quy tắc Firestore đang chạy 13-12-2026" trên Drive, hoặc chọn bản cũ trong lịch sử Rules.
 rules_version = '2';
@@ -94,15 +95,8 @@ service cloud.firestore {
     }
 
     // ----- Thẻ khách -----
-    function theMoiHopLe() {
-      let d = request.resource.data;
-      return daDangNhap()
-        && d.keys().hasOnly(['ten', 'sdt', 'ma', 'diem', 'daTich', 'daDoi', 'ngayDangKy', 'capNhat', 'uid'])
-        && d.diem == 0 && d.daTich == 0 && d.daDoi == 0
-        && chuHopLe(d.ten, 80)
-        && d.sdt is string && d.sdt.matches('^[0-9]{9,11}$')
-        && (!('uid' in d) || d.uid == request.auth.uid);
-    }
+    // Bản 3.9: thẻ của tôi là thẻ có uid của tôi VÀ đã được nhân viên gắn tại quầy (daGan). Tự khai số điện thoại thì không xem được thẻ.
+    function theCuaToi(d) { return daDangNhap() && d.get('uid', '') == request.auth.uid && d.get('daGan', false) == true; }
     // Mỗi lần nhân viên sửa thẻ phải kèm một dòng nhật ký việc mới, do chính người đó ghi, trong cùng lần lưu.
     function suaCoNhatKy(khoa) {
       let d = request.resource.data;
@@ -112,15 +106,14 @@ service cloud.firestore {
         && getAfter(vp).data.khoa == khoa && getAfter(vp).data.email == emailToi();
     }
     match /khach/{khoa} {
-      allow get: if daDangNhap();
-      allow list: if laNhanVien();
-      allow create: if laNhanVien() || theMoiHopLe();
+      allow get, list: if laNhanVien() || theCuaToi(resource.data);
+      allow create: if laNhanVien();
       allow update: if laChu() || (laNhanVien() && suaCoNhatKy(khoa));
-      // Xóa thẻ: chỉ Chủ, Quản trị, hoặc chính khách xóa thẻ do mình tạo (xóa tài khoản).
-      allow delete: if laQuanTri() || (daDangNhap() && resource.data.get('uid', '') == request.auth.uid);
+      // Xóa thẻ: chỉ Chủ, Quản trị. Khách xóa tài khoản thì gửi yêu cầu ở yeucauxoa.
+      allow delete: if laQuanTri();
 
       match /lichsu/{id} {
-        allow read: if daDangNhap();
+        allow read: if laNhanVien() || theCuaToi(get(/databases/$(database)/documents/khach/$(khoa)).data);
         allow create: if laNhanVien()
           && request.resource.data.get('email', '') == emailToi()
           && request.resource.data.get('uid', '') == request.auth.uid
@@ -131,8 +124,7 @@ service cloud.firestore {
           && chiDoi(['huy', 'huyLuc', 'huyBoi', 'huyEmail'])
           && request.resource.data.huy == true && request.resource.data.huyEmail == emailToi()
           && (laQuanTri() || (resource.data.get('luc', null) is timestamp && resource.data.luc > request.time - duration.value(18, 'h')));
-        allow delete: if laQuanTri()
-          || (daDangNhap() && get(/databases/$(database)/documents/khach/$(khoa)).data.get('uid', '') == request.auth.uid);
+        allow delete: if laQuanTri();
       }
     }
 
@@ -148,6 +140,20 @@ service cloud.firestore {
         && (!('sdt' in request.resource.data) || (request.resource.data.sdt is string && request.resource.data.sdt.matches('^[0-9]{9,11}$')))
         && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 100 && request.resource.data.email.matches('^[^@ ]+@[^@ ]+$')));
       allow delete: if laQuanTri();
+    }
+
+    // ----- Bản 3.9: khách xin gắn thẻ với tài khoản app -----
+    // Khách đọc mã 4 số trên máy cho nhân viên. Nhân viên đối chiếu rồi gắn uid vào thẻ. Mỗi tài khoản một yêu cầu.
+    match /xinthe/{uid} {
+      allow read, delete: if laNhanVien() || (daDangNhap() && request.auth.uid == uid);
+      allow create, update: if daDangNhap() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'ten', 'sdt', 'khoa', 'ma', 'luc'])
+        && request.resource.data.keys().hasAll(['uid', 'ten', 'sdt', 'khoa', 'ma', 'luc'])
+        && request.resource.data.uid == uid && chuHopLe(request.resource.data.ten, 80)
+        && request.resource.data.sdt is string && request.resource.data.sdt.matches('^[0-9]{9,11}$')
+        && request.resource.data.khoa is string && request.resource.data.khoa.size() == 64
+        && request.resource.data.ma is string && request.resource.data.ma.matches('^[0-9]{4}$')
+        && request.resource.data.luc is int;
     }
 
     // ----- Khách xin xóa dữ liệu -----

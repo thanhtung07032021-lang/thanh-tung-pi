@@ -1,7 +1,7 @@
 import { initializeTestEnvironment, assertSucceeds as ok, assertFails as no } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, collection, query, where, getDocs } from 'firebase/firestore';
 import fs from 'fs';
-const env = await initializeTestEnvironment({ projectId: 'thanhtungapp', firestore: { rules: fs.readFileSync('new URL('./firestore.rules', import.meta.url)', 'utf8'), host: '127.0.0.1', port: 8085 } });
+const env = await initializeTestEnvironment({ projectId: 'thanhtungapp', firestore: { rules: fs.readFileSync(new URL('./firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8085 } });
 const K = 'a'.repeat(64);
 await env.withSecurityRulesDisabled(async c => { const d = c.firestore();
   await setDoc(doc(d, 'nhanvien/nv@x.com'), { email: 'nv@x.com', ten: 'Mỹ', vaiTro: 'nhanvien' });
@@ -61,8 +61,36 @@ await t('NV doc yeu cau xoa: bi chan', no(getDocs(collection(nv, 'yeucauxoa'))))
 await t('QT doc yeu cau xoa: duoc', ok(getDocs(collection(qt, 'yeucauxoa'))));
 await t('Khach gui yeu cau xoa: duoc', ok(setDoc(doc(khach, 'yeucauxoa/' + K), { khoa: K, uid: 'khach1', luc: 1 })));
 // khách
-await t('Khach tao the moi 0 diem: duoc', ok(setDoc(doc(la, 'khach/' + 'b'.repeat(64)), { ten: 'Na', sdt: '0909999999', ma: 'TT999999', diem: 0, daTich: 0, daDoi: 0, ngayDangKy: 'x', capNhat: 'x', uid: 'la' })));
-await t('Khach tu cong diem: bi chan', no(updateDoc(doc(la, 'khach/' + 'b'.repeat(64)), { diem: 50 })));
-await t('Khach xoa the cua minh: duoc', ok(deleteDoc(doc(la, 'khach/' + 'b'.repeat(64)))));
+// bản 3.9: khách chỉ xem thẻ đã gắn tại quầy
+const G = 'c'.repeat(64);
+await env.withSecurityRulesDisabled(async c => { const d = c.firestore();
+  await setDoc(doc(d, 'khach/' + G), { ten: 'Khách Thử', sdt: '0908000000', diem: 5, uid: 'khach1', daGan: true });
+  await setDoc(doc(d, 'khach/' + G + '/lichsu/a'), { noiDung: 'x', diem: 1 }); });
+const xin = (uid, them = {}) => ({ uid, ten: 'Na', sdt: '0909999999', khoa: K, ma: '4827', luc: 1, ...them });
+await t('Khach doc the da gan cua minh: duoc', ok(getDoc(doc(khach, 'khach/' + G))));
+await t('Khach tim the theo uid cua minh: duoc', ok(getDocs(query(collection(khach, 'khach'), where('uid', '==', 'khach1'), where('daGan', '==', true)))));
+await t('Khach doc lich su the cua minh: duoc', ok(getDocs(collection(khach, 'khach/' + G + '/lichsu'))));
+await t('Khach co uid nhung chua gan tai quay: bi chan', no(getDoc(doc(khach, 'khach/' + K))));
+await t('Nguoi khac doc the: bi chan', no(getDoc(doc(la, 'khach/' + G))));
+await t('Nguoi khac doc lich su: bi chan', no(getDocs(collection(la, 'khach/' + G + '/lichsu'))));
+await t('Nguoi khac tim theo uid cua khach: bi chan', no(getDocs(query(collection(la, 'khach'), where('uid', '==', 'khach1'), where('daGan', '==', true)))));
+await t('Khach lay ca danh sach the: bi chan', no(getDocs(collection(khach, 'khach'))));
+await t('Chua dang nhap doc the: bi chan', no(getDoc(doc(env.unauthenticatedContext().firestore(), 'khach/' + G))));
+await t('Khach tu tao the: bi chan', no(setDoc(doc(la, 'khach/' + 'b'.repeat(64)), { ten: 'Na', sdt: '0909999999', ma: 'TT999999', diem: 0, daTich: 0, daDoi: 0, ngayDangKy: 'x', capNhat: 'x', uid: 'la' })));
+await t('Khach tu gan the: bi chan', no(updateDoc(doc(la, 'khach/' + K), { uid: 'la', daGan: true })));
+await t('Khach tu cong diem: bi chan', no(updateDoc(doc(khach, 'khach/' + G), { diem: 50 })));
+await t('Khach tu xoa the: bi chan', no(deleteDoc(doc(khach, 'khach/' + G))));
+await t('Khach xin gan the: duoc', ok(setDoc(doc(la, 'xinthe/la'), xin('la'))));
+await t('Khach xin thay nguoi khac: bi chan', no(setDoc(doc(la, 'xinthe/khach1'), xin('khach1'))));
+await t('Xin voi ten co the HTML: bi chan', no(setDoc(doc(la, 'xinthe/la'), xin('la', { ten: '<img>' }))));
+await t('Xin voi ma sai dang: bi chan', no(setDoc(doc(la, 'xinthe/la'), xin('la', { ma: '12a4' }))));
+await t('Khach doc yeu cau cua nguoi khac: bi chan', no(getDoc(doc(khach, 'xinthe/la'))));
+await t('NV tim yeu cau theo khoa: duoc', ok(getDocs(query(collection(nv, 'xinthe'), where('khoa', '==', K)))));
+{ const b = writeBatch(nv); b.update(doc(nv, 'khach/' + K), { uid: 'la', daGan: true, viecId: 'vg1', suaBoi: 'nv@x.com' });
+  b.set(doc(nv, 'viec/vg1'), { email: 'nv@x.com', uid: 'u_nv', ngay: '2026-12-28', luc: serverTimestamp(), loai: 'khac', khoa: K });
+  await t('NV gan the kem nhat ky: duoc', ok(b.commit())); }
+await t('Gan xong khach doc duoc the: duoc', ok(getDoc(doc(la, 'khach/' + K))));
+await t('NV xoa yeu cau da xong: duoc', ok(deleteDoc(doc(nv, 'xinthe/la'))));
+await t('NV tao the ho khach: duoc', ok(setDoc(doc(nv, 'khach/' + 'd'.repeat(64)), { ten: 'Mai', sdt: '0909999998', diem: 0 })));
 await t('Khach doc nhat ky viec: bi chan', no(getDoc(doc(khach, 'viec/vl1'))));
 console.log(`\n${n - hong}/${n} phep thu dat`); await env.cleanup(); process.exit(hong ? 1 : 0);
