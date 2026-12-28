@@ -78,11 +78,14 @@ var APPTHU = (function () {
 '''
 i = s.index('<head>') + 6; s = s[:i] + GIA + s[i:]
 THANH = '''<section id="baothu" aria-label="App thử" style="padding:10px 14px;background:#FFF1CC;color:#4A3500">
-<p style="margin:0 0 8px;font-weight:700">App thử 3.9, dữ liệu giả. Đang ở vai: <span id="thuvai"></span>.</p>
+<p style="margin:0 0 8px;font-weight:700">App thử 3.9 lần 2, dữ liệu giả. Đang ở vai: <span id="thuvai"></span>.</p>
 <div style="display:grid;gap:6px"><button type="button" class="nut phu" style="margin:0" onclick="APPTHU.doi('khach')">Vai khách</button><button type="button" class="nut phu" style="margin:0" onclick="APPTHU.doi('nv')">Vai nhân viên</button><button type="button" class="nut phu" style="margin:0" onclick="APPTHU.doi('la')">Vai người lạ, khai trùng số</button><button type="button" class="nut phu" style="margin:0" onclick="APPTHU.moi()">Làm lại từ đầu</button></div></section>
 '''
 s = r(s, '<div id="noidung"></div>', THANH + '<div id="noidung"></div>')
-s = r(s, '\nveTrang();\nvuaChuTab();', "\nAPPTHU.gieo(); document.getElementById('thuvai').textContent = { khach: 'khách', nv: 'nhân viên', la: 'người lạ' }[APPTHU.vai()];\nbaoMayNV = guiTheoDoi = function () {}; soURL = function () { return 'https://script.google.com/thu'; };\nguiSMS = guiMessenger = guiZalo = function () { if (noiDung()) baoTin('App thử nên không mở ứng dụng nhắn tin.'); };\nif (!location.hash) location.hash = APPTHU.vai() === 'nv' ? '#/nhanvien' : '#/taikhoan';\nveTrang();\nvuaChuTab();")
+s = r(s, '\nveTrang();\nvuaChuTab();', "\nAPPTHU.gieo(); document.getElementById('thuvai').textContent = { khach: 'khách', nv: 'nhân viên', la: 'người lạ' }[APPTHU.vai()];\nbaoMayNV = guiTheoDoi = function () {}; soURL = function () { return 'https://script.google.com/thu'; };\nguiSMS = guiMessenger = guiZalo = function () { if (noiDung()) baoTin('Đang ở app thử nên không mở ứng dụng nhắn tin.'); };\nif (!location.hash) location.hash = APPTHU.vai() === 'nv' ? '#/nhanvien' : '#/taikhoan';\nveTrang();\nvuaChuTab();")
+# Phieu Google Sheet gia: link dien san, ma dung la TT-0000
+s = r(s, "function docGoogle(id, sheet, range, xong) {", "function docGoogle(id, sheet, range, xong) {\n  if (sheet === 'Phiếu') { setTimeout(function () { xong(id !== 'PHIEU_THU_MAU_000000000001' ? null : range === 'B6:B9' ? [['Khách Thử'], ['TT-0000'], ['2 / 10 buổi'], ['0 / 1 buổi đã dùng']] : Array.apply(null, Array(10)).map(function (x, i) { return ['Buổi ' + (i + 1), i < 2 ? '2' + (i + 1) + '/12/2026' : '', i < 2 ? 'Thợ Một' : '']; })); }, 400); return; }")
+s = r(s, "'url', 'autocomplete=\"off\"', 'Dán link phiếu')", "'url', 'autocomplete=\"off\"', 'Dán link phiếu', 'https://docs.google.com/spreadsheets/d/PHIEU_THU_MAU_000000000001/edit')")
 s = r(s, "'Đã gửi lịch hẹn đến cơ sở.", "'Thử thành công, lịch này không gửi thật. Ở bản thật, câu này là: Đã gửi lịch hẹn đến cơ sở.", 2)
 g = r(g, "'Yêu cầu đã được gửi thành công", "'Thử thành công, lịch này không gửi thật. Ở bản thật, em sẽ nói: Yêu cầu đã được gửi thành công", 2)
 open(ra + '/index.html', 'w', encoding='utf8').write(s); open(ra + '/giong-noi.js', 'w', encoding='utf8').write(g)

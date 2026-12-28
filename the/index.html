@@ -162,7 +162,17 @@
   .demdv button { width:52px; min-height:48px; font-size:24px; font-weight:700; border:2px solid #C9D3CD; border-radius:12px; background:#fff; }
   .demdv output { min-width:28px; text-align:center; font-size:20px; font-weight:700; }
   input, select { width:100%; min-height:52px; padding:10px 12px; font:inherit; border:2px solid #C9D3CD; border-radius:12px; background:#fff; color:var(--chu); }
-  #thongbao { margin-top:12px; padding:12px; border-radius:12px; background:var(--xanh-nhat); color:var(--xanh); font-weight:700; }
+  .hoptin { margin-top:12px; padding:12px; border-radius:12px; background:var(--xanh-nhat); color:var(--xanh); font-weight:700; }
+  /* Quy tắc bắt buộc (anh Tùng, 28/12/2026): báo sai, báo lỗi luôn là khung đỏ và app đưa tới khung đó. */
+  .hoploi { background:#B23A2E; color:#fff; border:3px solid #7F1D14; }
+  .hoploi p { margin:0; color:#fff; }
+  .hoploi p b { display:block; font-size:20px; color:#fff; }
+  .hoploi p:focus { outline:3px solid #fff; outline-offset:4px; }
+  .hoploi .nut { margin:10px 0 0; background:#fff; color:#7F1D14; }
+  .noiloi { background:#B23A2E; border-radius:12px; padding:12px; }
+  .noiloi .gnhoi, .noiloi .gnnghe, .the .noiloi .gnnghe { color:#fff; }
+  input.oloi, select.oloi { border-color:#B23A2E; background:#FDECEA; }
+  table.bangso tr.loi td:nth-last-child(2) { background:#B23A2E; color:#fff; font-weight:700; }
   ul.gia { list-style:none; margin:0; padding:0; }
   ul.gia li { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #EEE; }
   ul.gia li:last-child { border-bottom:0; }
@@ -381,7 +391,7 @@ function veDiem(o, d) {
 }
 function veLichSu(loi, tim) {
     var l2 = document.getElementById('lichsu'); if (!l2) return;
-    if (loi) { l2.innerHTML = '<h2>Lịch sử</h2><p>' + loi + '</p>'; return; }
+    if (loi) { l2.innerHTML = '<h2>Lịch sử</h2>' + khungLoi(loi); return; }
     if (!tim.length) { l2.innerHTML = '<h2>Lịch sử</h2><p>Chưa có lần ghi điểm nào. Mỗi lần bạn đến cơ sở, lần đến đó sẽ hiện ở đây.</p>'; return; }
     l2.innerHTML = '<h2>Lịch sử</h2><ul class="buoi ls">' + tim.map(function (r) { var dd = parseInt(r.diem, 10) || 0; return '<li><span>' + esc(r.ngay) + ': ' + esc(r.noiDung) + '</span><b>' + (dd > 0 ? '+' : '') + dd + ' điểm</b></li>'; }).join('') + '</ul>';
 }
@@ -411,7 +421,7 @@ function taiDiem() {
   var tv = docTV(), o = document.getElementById('diem'); if (!tv || !o) return;
   if (String(tv.sdt || '').replace(/\D/g, '').length < 9) { o.innerHTML = '<h2>Phiếu tích điểm</h2><p>Tài khoản chưa có số điện thoại. Bạn bổ sung số điện thoại để xem điểm.</p><a class="nut chinh" href="#/taikhoan/sua">Bổ sung số điện thoại</a>'; return; }
   o.innerHTML = '<h2>Phiếu tích điểm</h2><p>Đang tải điểm...</p>';
-  function hong(loi) { o.innerHTML = '<h2>Phiếu tích điểm</h2><p>Chưa tải được điểm. ' + esc(loi) + '</p><button class="nut phu" type="button" onclick="taiDiem()">Thử lại</button>'; }
+  function hong(loi) { o.innerHTML = '<h2>Phiếu tích điểm</h2>' + khungLoi('Chưa tải được điểm. ' + loi) + '<button class="nut phu" type="button" onclick="taiDiem()">Thử lại</button>'; }
   function trong(id) { var x = document.getElementById(id); if (x) { x.innerHTML = ''; x.style.display = 'none'; } }
   function hien(id) { var x = document.getElementById(id); if (x) x.style.display = ''; }
   timTheCuaToi(function (loi, r) {
@@ -439,7 +449,7 @@ function vePhieuFS(p) {
   s += '<button class="nut phu" type="button" onclick="taiDiem()">Tải lại</button>';
   o.innerHTML = s;
 }
-function loiPhieu(t) { var o = document.getElementById('phieu'); if (o) o.innerHTML = '<h2>Phiếu liệu trình</h2><p>' + esc(t) + '</p><button class="nut phu" type="button" onclick="taiDiem()">Tải lại</button>'; }
+function loiPhieu(t) { var o = document.getElementById('phieu'); if (o) o.innerHTML = '<h2>Phiếu liệu trình</h2>' + khungLoi(t) + '<button class="nut phu" type="button" onclick="taiDiem()">Tải lại</button>'; }
 function maTV(sdt) { var so = sdt.replace(/\D/g, ''); return 'TT' + so.slice(-6); }
 function qrSVG(noiDung, nhan) {
   try { var q = qrcode(0, 'M'); q.addData(noiDung); q.make(); var n = q.getModuleCount(), b = 2, N = n + 4, p = '';
@@ -1097,7 +1107,7 @@ function taiChonKhach() {
   if (!document.getElementById('nvds')) return;
   taiTatCaKhach(function (loi, ds) {
     var o = document.getElementById('nvds'); if (!o) return;
-    if (loi) { o.innerHTML = '<p>' + esc(loi) + '</p>'; return; }
+    if (loi) { o.innerHTML = khungLoi(loi); return; }
     ds = ds.filter(function (k) { return k.sdt; });
     ds.sort(function (a, b) { return String(b.capNhat || '').localeCompare(String(a.capNhat || '')); });
     NV.ds = ds; veChonKhach();
@@ -1117,17 +1127,17 @@ function chonKhachNV(i) {
   var o = document.getElementById('nvsdt'); if (o) o.value = k.sdt;
   NV.chon = 1; timKhachNV();
 }
-function baoNV(t) { var b = document.getElementById('thongbao'); if (b) { b.className = ''; b.textContent = t; b.focus && b.setAttribute('tabindex', '-1'); } }
+function baoNV(t) { hienTin('thongbao', t); }
 function timKhachNV() {
   var sdt = giaTri('nvsdt').replace(/\D/g, ''), o = document.getElementById('nvkhach');
-  if (sdt.length < 9) { o.innerHTML = '<section class="the"><p role="alert">Bạn nhập đủ số điện thoại của khách.</p></section>'; document.getElementById('nvsdt').focus(); return; }
+  if (!soDienThoaiDung(sdt)) { hienKhungLoi(o, 'Số điện thoại chưa đúng. Số di động có 10 số, bắt đầu bằng số 0. Bạn hỏi lại khách.', '<button class="nut phu" type="button" onclick="document.getElementById(\'nvsdt\').focus()">Về ô số điện thoại</button>'); NV.k = null; return; }
   NV.sdt = sdt; NV.khoa = khoaSDT(sdt); o.innerHTML = '<section class="the"><p>Đang tìm...</p></section>';
   layKhach(NV.khoa, function (loi, r) {
-    if (loi) { o.innerHTML = '<section class="the"><p role="alert">' + loi + '</p></section>'; return; }
+    if (loi) { hienKhungLoi(o, loi); return; }
     if (!r) { NV.k = null; NV.cap = '';
-      o.innerHTML = '<section class="the"><h2>Chưa có thẻ cho số ' + sdt + '</h2><p>Đăng ký hộ khách để bắt đầu tích điểm.</p>' + oNhap('nvtenkhach', 'Họ tên khách', 'text', '', 'Ví dụ: Nguyễn Văn An') +
-        '<div style="height:14px"></div><button class="nut chinh" id="nutdkho" type="button" onclick="dangKyHo()">Đăng ký hộ và tạo thẻ</button><div id="thongbao" role="alert" class="an"></div></section>';
-      document.getElementById('nvtenkhach').focus(); return; }
+      hienKhungLoi(o, 'Số ' + sdt + ' chưa có thẻ. Bạn hỏi lại khách xem số có đúng không.', '<section class="the"><h2>Khách mới, đăng ký hộ</h2><p>Đúng số rồi thì nhập họ tên để tạo thẻ.</p>' + oNhap('nvtenkhach', 'Họ tên khách', 'text', '', 'Ví dụ: Nguyễn Văn An') +
+        '<div style="height:14px"></div><button class="nut chinh" id="nutdkho" type="button" onclick="dangKyHo()">Đăng ký hộ và tạo thẻ</button><div id="thongbao" role="alert" class="an"></div></section>');
+      return; }
     NV.k = r.k; NV.cap = r.cap; veKhachNV();
   });
 }
@@ -1153,7 +1163,7 @@ function veKhachNV(tin) {
   if (p && daLam < tong) s += '<p>Phiếu đang dùng, còn ' + (tong - daLam) + ' buổi và 1 buổi tặng.</p>';
   var ps = k.phieuSheet && k.phieuSheet.id ? k.phieuSheet : null;
   s += ps ? '<p>Đang gắn phiếu Google Sheet ' + esc(ps.ma || '') + '.</p><button class="nut phu" id="nutbops" type="button" onclick="boPhieuSheet()">Bỏ gắn phiếu Google Sheet</button>'
-    : (p ? '' : oNhap('nvmaps', 'Mã phiếu Google Sheet', 'text', 'maxlength="20" autocomplete="off"', 'Ví dụ: TT-0000') + oNhap('nvlinkps', 'Link phiếu Google Sheet', 'url', 'autocomplete="off"', 'Dán link phiếu') + '<div style="height:10px"></div><button class="nut phu" id="nutganps" type="button" onclick="ganPhieuSheet()">Gắn phiếu Google Sheet</button>');
+    : (p ? '' : oNhap('nvmaps', 'Mã phiếu Google Sheet', 'text', 'maxlength="20" autocomplete="off"', 'Ví dụ: TT-0000') + oNhap('nvlinkps', 'Link phiếu Google Sheet', 'url', 'autocomplete="off"', 'Dán link phiếu') + '<div style="height:10px"></div><button class="nut phu" id="nutganps" type="button" onclick="ganPhieuSheet()">Gắn phiếu Google Sheet</button><div id="tbps" class="an"></div>');
   s += '</section><section class="the" id="nvgan"></section><section class="the" id="nvls"></section>';
   o.innerHTML = s;
   if (tin) baoNV(tin);
@@ -1169,18 +1179,38 @@ function veGanThe() {
   goiFS('POST', FS + ':runQuery', { structuredQuery: { from: [{ collectionId: 'xinthe' }], where: { fieldFilter: { field: { fieldPath: 'khoa' }, op: 'EQUAL', value: veFS(khoa) } }, limit: 10 } }, function (loi, kq) {
     var x = document.getElementById('nvgan'); if (!x || NV.khoa !== khoa) return;
     NV.xin = (kq || []).filter(function (d) { return d.document; }).map(function (d) { return docTruong(d.document.fields || {}); });
-    x.innerHTML = '<h2>Tài khoản app</h2>' + (loi ? '<p>' + esc(loi) + '</p>' : NV.xin.length ? '<p>Hỏi khách mã 4 số trên app, rồi bấm nút có đúng mã đó. Mã không khớp thì không bấm.</p>' + NV.xin.map(function (y, i) { return '<button class="nut phu" id="nutgan' + i + '" type="button" onclick="ganTheNV(' + i + ')">Gắn mã ' + esc(String(y.ma).split('').join(' ')) + ', ' + esc(y.ten) + '</button>'; }).join('') : '<p>Khách chưa đăng ký app bằng số này.</p>');
+    x.innerHTML = '<h2>Tài khoản app</h2>' + (loi ? khungLoi(loi) : NV.xin.length ? (NV.xin.length > 1 ? khungLoi('Có ' + NV.xin.length + ' tài khoản cùng khai số này. Bạn hỏi kỹ mã trên máy của khách.') : '') +
+      '<p>Hỏi khách mã 4 số trên app, rồi gõ vào đây.</p>' + oNhap('nvma4', 'Mã 4 số khách đọc', 'text', 'inputmode="numeric" maxlength="4" autocomplete="off"', '') + '<div style="height:10px"></div><button class="nut phu" id="nutgan" type="button" onclick="ganTheNV()">Gắn thẻ với app</button><div id="tbgan" class="an"></div>' : '<p>Khách chưa đăng ký app bằng số này.</p>');
   });
 }
-function ganTheNV(i) {
-  var y = NV.xin && NV.xin[i]; if (!y || !y.uid) return;
-  suaKhach('nutgan' + i, function (k) { if (k.daGan) return 'Thẻ này đã gắn với một tài khoản. Muốn đổi, bạn gỡ trước.'; k.uid = y.uid; k.daGan = true; },
+function ganTheNV() {
+  var ma = giaTri('nvma4').replace(/\D/g, ''), o = document.getElementById('nvma4');
+  if (ma.length !== 4) { hienTin('tbgan', 'Mã phải đủ 4 số. Bạn hỏi lại khách.', o); return; }
+  var y = (NV.xin || []).filter(function (x) { return String(x.ma) === ma; });
+  if (!y.length) { hienTin('tbgan', 'Mã ' + ma.split('').join(' ') + ' không đúng. Chưa gắn thẻ. Bạn hỏi khách đọc lại mã trên app.', o); return; }
+  if (y.length > 1) { hienTin('tbgan', 'Hai tài khoản trùng mã nên chưa gắn được. Bạn báo quản lý.', o); return; }
+  y = y[0];
+  suaKhach('nutgan', function (k) { if (k.daGan) return 'Thẻ này đã gắn với một tài khoản. Muốn đổi, bạn gỡ trước.'; k.uid = y.uid; k.daGan = true; },
     function () { goiFS('DELETE', 'xinthe/' + y.uid, null, function () {}); return 'Đã gắn thẻ với app của ' + y.ten + '.'; }, 'Gắn thẻ với tài khoản app', 0);
 }
 function goTheNV() { suaKhach('nutgo', function (k) { k.uid = ''; k.daGan = false; }, function () { return 'Đã gỡ thẻ khỏi app.'; }, 'Gỡ thẻ khỏi tài khoản app', 0); }
+var _psCho = '';
 function ganPhieuSheet() {
-  var ma = giaTri('nvmaps'), m = /\/spreadsheets\/d\/([\w-]{20,})/.exec(giaTri('nvlinkps')); if (!m) { baoNV('Link phiếu chưa đúng. Bạn dán link Google Sheet của phiếu.'); return; }
-  suaKhach('nutganps', function (k) { k.phieuSheet = { ma: ma, id: m[1] }; }, function () { return 'Đã gắn phiếu ' + ma + '.'; }, 'Gắn phiếu Google Sheet ' + ma, 0);
+  var ma = giaTri('nvmaps').toUpperCase(), oMa = document.getElementById('nvmaps'), oL = document.getElementById('nvlinkps'), m = /\/spreadsheets\/d\/([\w-]{20,})/.exec(giaTri('nvlinkps')), khoa = NV.khoa;
+  function sai(t, o) { hienTin('tbps', t, o); }
+  if (!ma) return sai('Bạn nhập mã phiếu.', oMa);
+  if (!m) return sai('Link phiếu chưa đúng. Bạn dán link Google Sheet của phiếu.', oL);
+  nutCho('nutganps', true);
+  docGoogle(m[1], 'Phiếu', 'B6:B9', function (tt) {
+    nutCho('nutganps', false); if (!document.getElementById('nutganps') || NV.khoa !== khoa) return;
+    if (!tt) return sai('Không mở được phiếu này. Link sai, hoặc phiếu chưa mở quyền xem.', oL);
+    var ten = String((tt[0] || [])[0] || '').trim(), maS = String((tt[1] || [])[0] || '').trim().toUpperCase();
+    if (maS !== ma) return sai('Liệu trình không đúng. Bạn nhập mã ' + ma + ', còn phiếu trong link là ' + (maS || 'không có mã') + ', của ' + (ten || 'không ghi tên') + '. Chưa gắn phiếu.', oMa);
+    var gon = function (x) { return boDau(x).replace(/^(anh|chi|co|chu|bac|em|ong|ba)\s+/, '').trim(); }, a = gon(ten), b = gon(NV.k.ten), khop = a && b && (a === b || (' ' + b + ' ').indexOf(' ' + a + ' ') >= 0 || (' ' + a + ' ').indexOf(' ' + b + ' ') >= 0);
+    if (!khop && _psCho !== khoa + m[1]) { _psCho = khoa + m[1]; return sai('Tên không khớp. Phiếu ghi tên ' + (ten || 'trống') + ', còn thẻ này của ' + NV.k.ten + '. Chưa gắn phiếu. Nếu đúng là một người, bạn bấm Gắn phiếu lần nữa.'); }
+    _psCho = '';
+    suaKhach('nutganps', function (k) { k.phieuSheet = { ma: ma, id: m[1] }; }, function () { return 'Đã gắn phiếu ' + ma + '.'; }, 'Gắn phiếu Google Sheet ' + ma, 0);
+  });
 }
 function boPhieuSheet() { suaKhach('nutbops', function (k) { k.phieuSheet = null; }, function () { return 'Đã bỏ gắn phiếu.'; }, 'Bỏ gắn phiếu Google Sheet', 0); }
 function coTheXoa(r) {
@@ -1194,7 +1224,7 @@ function veLichSuNV() {
   layLichSu(khoa, function (loi, ds) {
     var l = document.getElementById('nvls'); if (!l || NV.khoa !== khoa) return;
     NV.ls = ds || [];
-    l.innerHTML = '<h2>Lịch sử gần đây</h2>' + (loi ? '<p>' + esc(loi) + '</p>' : (ds.length ? '<p>Ghi nhầm hoặc cộng điểm hai lần thì bấm Xóa ở dòng đó. Nhân viên xóa được việc trong ngày hôm nay.</p><ul class="buoi ls">' + ds.slice(0, 10).map(function (r, i) {
+    l.innerHTML = '<h2>Lịch sử gần đây</h2>' + (loi ? khungLoi(loi) : (ds.length ? '<p>Ghi nhầm hoặc cộng điểm hai lần thì bấm Xóa ở dòng đó. Nhân viên xóa được việc trong ngày hôm nay.</p><ul class="buoi ls">' + ds.slice(0, 10).map(function (r, i) {
       var d = parseInt(r.diem, 10) || 0;
       return '<li><span>' + esc(r.ngay + ': ' + r.noiDung + (r.nguoi ? ', ' + r.nguoi : '') + (r.huy ? ', đã xóa' + (r.huyBoi ? ' bởi ' + r.huyBoi : '') : '')) + '</span><b>' + (d > 0 ? '+' : '') + d + ' điểm</b>' +
         (coTheXoa(r) ? '<button class="nut do" id="xls' + i + '" type="button" onclick="xoaLanNV(' + i + ')">Xóa: ' + esc(r.noiDung + (d ? ', ' + (d > 0 ? '+' : '') + d + ' điểm' : '')) + '</button>' : '') + '</li>'; }).join('') + '</ul>' : '<p>Chưa có.</p>'));
@@ -1310,7 +1340,7 @@ function taiDSKhach() {
   var o = document.getElementById('dskhach'); if (!o) return;
   taiTatCaKhach(function (loi, ds) {
     if (!document.getElementById('dskhach')) return;
-    if (loi) { o.innerHTML = '<p>' + loi + '</p>'; return; }
+    if (loi) { o.innerHTML = khungLoi(loi); return; }
     ds.sort(function (a, b) { return String(a.capNhat || '').localeCompare(String(b.capNhat || '')); });
     var lau = Date.now() - 30 * 86400000;
     o.innerHTML = '<h2>' + ds.length + ' khách có thẻ</h2><p>Xếp từ khách lâu chưa quay lại nhất. Khách trên 30 ngày chưa quay lại có ghi chú.</p><ul class="buoi">' + ds.map(function (k) {
@@ -1393,7 +1423,7 @@ function taiYeuCauXoa() {
   var o = document.getElementById('dsxoa'); if (!o) return;
   goiFS('GET', 'yeucauxoa?pageSize=100', null, function (loi, kq) {
     if (!document.getElementById('dsxoa')) return;
-    if (loi) { o.innerHTML = '<p>' + esc(loi) + '</p>'; return; }
+    if (loi) { o.innerHTML = khungLoi(loi); return; }
     var ds = (kq.documents || []).map(function (d) { return docTruong(d.fields || {}); });
     _yc = ds; _ycCho = -1;
     if (!ds.length) { o.innerHTML = '<p>Không có yêu cầu nào.</p>'; return; }
@@ -1423,7 +1453,7 @@ function xuLyYeuCau(i) {
 function taiDSNV() {
   var o = document.getElementById('dsnv'); if (!o) return;
   goiFS('GET', 'nhanvien?pageSize=100', null, function (loi, kq) {
-    if (loi) { o.innerHTML = '<p>' + loi + '</p>'; return; }
+    if (loi) { o.innerHTML = khungLoi(loi); return; }
     var ds = (kq.documents || []).map(function (d) { return docTruong(d.fields || {}); });
     o.innerHTML = '<h2>Tài khoản đăng nhập: ' + ds.length + ' người</h2><p>Những người đăng nhập Màn hình nhân viên trên máy của mình, bằng email hoặc bằng số điện thoại và mã.</p>' + (ds.length ? ds.map(function (n) { var qt = n.vaiTro === 'quantri', em = esc(String(n.email).replace(/[^a-z0-9@._+-]/gi, ''));
       if (qt && !laChuMay()) return '<p>' + esc((n.ten || '') + ', ' + tenDN(n.email) + '. Quyền: Quản trị.') + '</p>';
@@ -1504,7 +1534,7 @@ function taiTenNV() {
 }
 /* ===== Kỹ thuật viên (bản 3.7): chỉ là tên, không có tài khoản. Chủ và Quản trị thêm, bỏ. ===== */
 function idKTV(t) { return khoaTen(t).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'ktv'; }
-function baoKTV(t) { var b = document.getElementById('tbktv'); if (b) { b.className = ''; b.textContent = t; } }
+function baoKTV(t) { hienTin('tbktv', t); }
 function taiKTV(xong) {
   goiFS('GET', 'ktv?pageSize=100', null, function (loi, kq) {
     if (loi) return xong(loi);
@@ -1517,7 +1547,7 @@ function taiDSKTV() {
   if (!document.getElementById('dsktv')) return;
   taiKTV(function (loi, ds) {
     var o = document.getElementById('dsktv'); if (!o) return;
-    if (loi) { o.innerHTML = '<p>' + esc(loi) + '</p>'; return; }
+    if (loi) { o.innerHTML = khungLoi(loi); return; }
     window._dsKTV = ds;
     o.innerHTML = '<h2>Nhân viên hiện có: ' + ds.length + ' người</h2>' + (ds.length ? ds.map(function (k) { return '<p>' + esc(k.ten + (k.sdt ? ', số ' + k.sdt : ', chưa có số điện thoại') + (laEmailSo(k.email) ? ', đăng nhập bằng số điện thoại và mã' : k.email ? ', đăng nhập bằng ' + k.email : ', chưa có cách đăng nhập riêng')) + '</p>' + (k.sdt && (!k.email || laEmailSo(k.email)) ? '<button class="nut phu" id="cm-' + esc(k.id) + '" type="button" onclick="capMaKTV(\'' + esc(k.id) + '\')">' + (laEmailSo(k.email) ? 'Cấp mã mới cho ' : 'Cấp mã đăng nhập cho ') + esc(k.ten) + '</button>' : '') + '<button class="nut do" type="button" onclick="xoaKTV(\'' + esc(k.id) + '\')">Bỏ tên ' + esc(k.ten) + '</button>'; }).join('') : '<p>Chưa có kỹ thuật viên nào. Khi chưa có, ô chọn người làm dùng tên các nhân viên.</p>');
   });
@@ -1576,7 +1606,7 @@ function taoMaNV(ten, sdt, xong) {
   });
 }
 function dangNhapNV() {
-  function bao(t) { var b = document.getElementById('tbdnnv'); if (b) { b.className = ''; b.textContent = t; } }
+  function bao(t) { hienTin('tbdnnv', t); }
   var sdt = giaTri('dnsdt').replace(/\D/g, ''), ma = giaTri('dnma').replace(/\D/g, '');
   if (sdt.length < 9 || sdt.length > 11) { bao('Số điện thoại chưa đúng, bạn kiểm tra lại giúp.'); document.getElementById('dnsdt').focus(); return; }
   if (ma.length !== 6) { bao('Mã có đúng 6 số. Chưa có mã thì bạn hỏi quản lý.'); document.getElementById('dnma').focus(); return; }
@@ -1664,17 +1694,17 @@ function layBoDoc(xong) {
 function quetQR() {
   var o = document.getElementById('vungquet'); if (!o) return;
   if (_quet) { dungQuet(); return; }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { o.innerHTML = '<p role="alert">Máy này chưa mở được camera để quét. Bạn tìm khách bằng số điện thoại.</p>'; return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { hienKhungLoi(o, 'Máy này chưa mở được camera để quét. Bạn tìm khách bằng số điện thoại.'); return; }
   o.innerHTML = '<p role="status" id="tbquet">Đang mở camera sau. Đưa mã QR trên thẻ khách vào giữa khung hình, cách khoảng một gang tay.</p><video id="camquet" playsinline muted aria-hidden="true" style="width:100%;max-width:360px;border-radius:12px"></video><button class="nut phu" type="button" onclick="dungQuet()">Tắt camera</button>';
   layBoDoc(function (doc) {
     var o2 = document.getElementById('vungquet'); if (!o2) return;
-    if (!doc) { o2.innerHTML = '<p role="alert">Máy này chưa đọc được mã QR. Bạn tìm khách bằng số điện thoại.</p>'; return; }
+    if (!doc) { hienKhungLoi(o2, 'Máy này chưa đọc được mã QR. Bạn tìm khách bằng số điện thoại.'); return; }
     navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (st) {
       var v = document.getElementById('camquet'); if (!v) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
       _quet = { st: st, v: v, doc: doc };
       v.srcObject = st; var p = v.play(); if (p && p.catch) p.catch(function () {});
       vongQuet();
-    }).catch(function () { o2.innerHTML = '<p role="alert">Chưa được phép dùng camera. Bạn cho phép camera rồi bấm Quét lại, hoặc tìm khách bằng số điện thoại.</p>'; });
+    }).catch(function () { hienKhungLoi(o2, 'Chưa được phép dùng camera. Bạn cho phép camera rồi bấm Quét lại, hoặc tìm khách bằng số điện thoại.'); });
   });
 }
 function vongQuet() {
@@ -1701,12 +1731,12 @@ function timTheoMa(ma) {
     var o2 = document.getElementById('vungquet');
     var kq = NV.ds.map(function (k, i) { return [k, i]; }).filter(function (x) { return String(x[0].ma || '').toUpperCase() === ma; });
     if (kq.length === 1) { if (o2) o2.innerHTML = '<p role="status">Mã ' + ma + ' là thẻ của ' + esc(kq[0][0].ten) + '.</p>'; chonKhachNV(kq[0][1]); return; }
-    if (!kq.length) { if (o2) o2.innerHTML = '<p role="alert">Không tìm thấy thẻ có mã ' + ma + '. Bạn tìm khách bằng số điện thoại.</p>'; return; }
-    if (o2) o2.innerHTML = '<p role="alert">Có ' + kq.length + ' thẻ cùng mã ' + ma + '. Bạn hỏi tên khách rồi chọn đúng người.</p><ul class="dschon">' + kq.map(function (x) { return '<li><button class="nut phu" type="button" onclick="chonKhachNV(' + x[1] + ')">Chọn ' + esc(x[0].ten + ', số ' + x[0].sdt) + '</button></li>'; }).join('') + '</ul>';
+    if (!kq.length) { if (o2) hienKhungLoi(o2, 'Không tìm thấy thẻ có mã ' + ma + '. Bạn tìm khách bằng số điện thoại.'); return; }
+    hienKhungLoi(o2, 'Có ' + kq.length + ' thẻ cùng mã ' + ma + '. Bạn hỏi tên khách rồi chọn đúng người.', '<ul class="dschon">' + kq.map(function (x) { return '<li><button class="nut phu" type="button" onclick="chonKhachNV(' + x[1] + ')">Chọn ' + esc(x[0].ten + ', số ' + x[0].sdt) + '</button></li>'; }).join('') + '</ul>');
   }
   if (NV.ds) return tim();
   taiTatCaKhach(function (loi, ds) {
-    if (loi) { var o3 = document.getElementById('vungquet'); if (o3) o3.innerHTML = '<p role="alert">' + esc(loi) + '</p>'; return; }
+    if (loi) { var o3 = document.getElementById('vungquet'); hienKhungLoi(o3, loi); return; }
     NV.ds = ds.filter(function (k) { return k.sdt; }); tim();
   });
 }
@@ -1866,7 +1896,7 @@ function taiSo() {
   var o = document.getElementById('dsso'); if (!o) return; o.innerHTML = '<p>Đang tải sổ...</p>';
   var sn = document.getElementById('sonv'), nv = sn ? sn.value : '';
   if (sn && !sn.dataset.nghe) { sn.dataset.nghe = '1'; sn.addEventListener('change', function () { if (!laQLSo() && laNgayCu(soChonNgay())) taiSo(); }); }
-  soGoi('GET', { ngay: soChonNgay(), nv: nv }, function (loi, kq) { if (!document.getElementById('dsso')) return; if (loi) { o.innerHTML = '<p>' + loi + '</p>'; return; } if (kq.rieng) kq.nv = nv; veSo(kq); });
+  soGoi('GET', { ngay: soChonNgay(), nv: nv }, function (loi, kq) { if (!document.getElementById('dsso')) return; if (loi) { o.innerHTML = khungLoi(loi); return; } if (kq.rieng) kq.nv = nv; veSo(kq); });
 }
 function luuSo() {
   var ten = giaTri('soten'); if (!ten) { baoNV('Bạn nhập tên khách.'); document.getElementById('soten').focus(); return; }
@@ -1976,7 +2006,8 @@ function trangSoBang() {
     '<div id="sbtb" role="status" aria-live="polite"></div><p id="sblink"></p></section><section class="the" id="sbtong" aria-live="polite"></section>';
 }
 function sbNgay() { var e = document.getElementById('sbngay'); return e ? e.value : soNgayISO(0); }
-function sbBao(t) { var b = document.getElementById('sbtb'); if (b) b.textContent = t; }
+function sbBao(t, i, k) { hienTin('sbtb', t, i == null ? null : document.querySelector('#sbd' + i + ' [data-k="' + (k || 'ten') + '"]')); }
+function sbSai(i, tt, k) { sbDatTT(i, tt); sbBao('Dòng ' + (i + 1) + (String(SB.ds[i].ten).trim() ? ', ' + SB.ds[i].ten : '') + '. ' + tt + '.', i, k); }
 function sbDongMoi() { var nv = nguoiMacDinh(); var r = { dong: 0, ten: '', dv: '', nv: nv, tra: 'tm', tm: '', ck: '', sdt: '', ghichu: '', _ban: 0, tt: '' }; SO_DV.forEach(function (d) { r[d[0]] = ''; }); return r; }
 function sbTuSo(x) {
   var g = sbTachGhiChu(x.ghichu), r = { ghiboi: x.ghiboi || '', dong: x.dong, ten: x.ten || '', dv: g.dv, nv: x.nv || '', tra: (+x.ck && !(+x.tm)) ? 'ck' : 'tm', dichvu: +x.dichvu || 0, tm: chuanTien(x.tm) || '', ck: chuanTien(x.ck) || '', sdt: String(x.sdt || '').replace(/\D/g, ''), ghichu: g.ghichu, diachi: x.diachi || '', namsinh: x.namsinh || '', benhly: x.benhly || '', _ban: 0, tt: 'Đã lưu' };
@@ -2027,7 +2058,7 @@ function taiSoBang(lang) {
   if (sbn && !sbn.dataset.nghe) { sbn.dataset.nghe = '1'; sbn.addEventListener('change', function () { if (laNgayCu(sbNgay())) taiSoBang(); }); }
   soGoi('GET', { ngay: ngay, nv: nvXem }, function (loi, kq) {
     if (!document.getElementById('sbthan') || ngay !== sbNgay()) return;
-    if (loi) { if (!lang) b.innerHTML = '<tr><td colspan="19">' + esc(loi) + '</td></tr>'; return; }
+    if (loi) { if (!lang) b.innerHTML = '<tr><td colspan="19">' + khungLoi(loi) + '</td></tr>'; return; }
     SB.ngay = ngay; SB.xoaCho = -1; SB.rieng = kq.rieng ? nvXem : '';
     SB.ds = (kq.ds || []).map(sbTuSo); SB.ds.push(sbDongMoi()); sbVe();
     var l = document.getElementById('sblink'); if (l) l.innerHTML = (kq.link && /^https:\/\/docs\.google\.com\//.test(kq.link)) ? '<a class="nut phu" href="' + esc(kq.link) + '" target="_blank" rel="noopener">Mở sổ trang ' + esc(kq.trang) + ' trên Google Sheet</a>' : '';
@@ -2104,13 +2135,13 @@ function sbRoi(e) {
 function sbDatTT(i, tt) { var r = SB.ds[i]; if (!r) return; r.tt = tt; var c = document.getElementById('sbt' + i); if (c) c.textContent = tt; var tr = document.getElementById('sbd' + i); if (tr) tr.className = /Chưa/.test(tt) ? 'loi' : ''; }
 function sbLuu(i) {
   var r = SB.ds[i]; if (!r || !r._ban) return;
-  if (!String(r.ten).trim()) { sbDatTT(i, 'Chưa có tên khách, chưa lưu'); return; }
-  for (var s2 = 0; s2 < SO_DV_THEM.length; s2++) { var v = r[SO_DV_THEM[s2][0]]; if (v !== '' && v != null && !(+v >= 0 && +v <= 9)) { sbDatTT(i, 'Chưa lưu: cột ' + SO_DV_THEM[s2][1] + ' chỉ ghi số lần, từ 0 đến 9. Tiền ghi ở cột Tiền mặt hoặc Chuyển khoản'); return; } }
-  if ((r.tm !== '' && !(+r.tm >= 0)) || (r.ck !== '' && !(+r.ck >= 0))) { sbDatTT(i, 'Chưa lưu: tiền không đúng'); return; }
+  if (!String(r.ten).trim()) { sbSai(i, 'Chưa có tên khách, chưa lưu'); return; }
+  for (var s2 = 0; s2 < SO_DV_THEM.length; s2++) { var v = r[SO_DV_THEM[s2][0]]; if (v !== '' && v != null && !(+v >= 0 && +v <= 9)) { sbSai(i, 'Chưa lưu: cột ' + SO_DV_THEM[s2][1] + ' chỉ ghi số lần, từ 0 đến 9. Tiền ghi ở cột Tiền mặt hoặc Chuyển khoản'); return; } }
+  if ((r.tm !== '' && !(+r.tm >= 0)) || (r.ck !== '' && !(+r.ck >= 0))) { sbSai(i, 'Chưa lưu: tiền không đúng', 'tm'); return; }
   if (+r.tm > 0 && +r.ck > 0 && r._hai !== r.tm + '/' + r.ck) {
     sbDatTT(i, 'Chưa lưu: có cả tiền mặt ' + r.tm + ' và chuyển khoản ' + r.ck);
     var c0 = document.getElementById('sbt' + i); if (c0) c0.insertAdjacentHTML('beforeend', '<button class="nut phu" style="min-height:36px;padding:4px 6px;margin:4px 0 0;font-size:13px" type="button" onclick="sbHai(' + i + ')">Đúng, khách trả cả hai</button>');
-    sbBao('Dòng ' + (i + 1) + ' có cả tiền mặt ' + r.tm + ' nghìn và chuyển khoản ' + r.ck + ' nghìn. Nếu đúng, bấm nút Đúng, khách trả cả hai. Nếu không, xóa số ở một ô.');
+    sbBao('Dòng ' + (i + 1) + ' có cả tiền mặt ' + r.tm + ' nghìn và chuyển khoản ' + r.ck + ' nghìn. Nếu đúng, bấm nút Đúng, khách trả cả hai. Nếu không, xóa số ở một ô.', i, 'tm');
     return;
   }
   if (SB.dang[i]) { r._lai = 1; return; }
@@ -2124,7 +2155,7 @@ function sbLuu(i) {
   r._ban = 0; SB.dang[i] = 1; sbDatTT(i, 'Đang lưu...');
   soGoi('POST', du, function (loi, kq) {
     SB.dang[i] = 0;
-    if (loi) { r._ban = 1; sbDatTT(i, 'Chưa lưu: ' + loi); sbBao('Dòng ' + (i + 1) + ', ' + du.ten + ', chưa lưu được. ' + loi); return; }
+    if (loi) { r._ban = 1; sbDatTT(i, 'Chưa lưu: ' + loi); sbBao('Dòng ' + (i + 1) + ', ' + du.ten + ', chưa lưu được. ' + loi, i); return; }
     r.dong = kq.dong || r.dong;
     var tr = document.getElementById('sbd' + i), cx = tr && tr.lastElementChild;
     if (moi) r._vua = Date.now();
@@ -2195,7 +2226,39 @@ function diaChiKhach() { var n = document.getElementById('noilam'); return n && 
 /* Máy chủ nhận ghi chú tối đa 200 chữ: địa chỉ nhà đứng trước để không bị cắt. */
 function ghiChuNha(dc, gc) { return ((dc ? 'Làm tại nhà: ' + dc.slice(0, 110) + (gc ? '. ' : '') : '') + (gc || '')).slice(0, 200); }
 function soDienThoaiDung(s) { return window.HIEU ? HIEU.sdtHopLe(s) : s.replace(/\D/g, '').length >= 9; }
-function baoTin(t) { var b = document.getElementById('thongbao'); b.className = ''; b.textContent = t; }
+/* ===== Khung báo dùng chung. Quy tắc bắt buộc (anh Tùng, 28/12/2026): mọi báo sai, báo lỗi hiện khung ĐỎ, có chữ Cảnh báo, và app đưa tới đúng khung đó.
+   Câu báo mới mặc định là cảnh báo đỏ. Chỉ câu mở đầu bằng "Đã", "Đang" và vài câu báo xong dưới đây mới là khung xanh. ===== */
+function laTinTot(t) {
+  t = String(t || '');
+  if (/[Cc]hưa (cộng|lưu|thêm|gửi|đặt|xóa|cấp)[^.]*được|chưa lưu được|KHÔNG gửi được/.test(t)) return false;
+  return /^(Đã (?!có |hết )|Đang |Dòng \d+: |Thử thành công|Nếu email này đã đăng ký)/.test(t) || / đăng nhập trên điện thoại của mình bằng số /.test(t);
+}
+var _oSai = null;
+function hienTin(id, t, o) {
+  var b = document.getElementById(id); if (!b) return;
+  [].forEach.call(document.querySelectorAll('.oloi'), function (x) { x.classList.remove('oloi'); x.removeAttribute('aria-invalid'); }); _oSai = null;
+  if (laTinTot(t)) { b.className = 'hoptin'; b.setAttribute('role', 'status'); b.textContent = t; return; }
+  b.className = 'hoptin hoploi'; b.removeAttribute('role'); b.removeAttribute('aria-live');
+  b.innerHTML = '<p tabindex="-1"><b>Cảnh báo.</b> ' + esc(t) + '</p>';
+  /* Chờ một nhịp để biết ô nào sai (hàm kiểm tra tự đưa con trỏ vào ô sai), rồi mới đưa về khung cảnh báo. */
+  setTimeout(function () {
+    if (!b.isConnected || !b.classList.contains('hoploi')) return;
+    var a = o || document.activeElement;
+    if (a && /^(INPUT|SELECT)$/.test(a.tagName) && a.isConnected) { _oSai = a; a.classList.add('oloi'); a.setAttribute('aria-invalid', 'true');
+      if (!b.querySelector('button')) b.insertAdjacentHTML('beforeend', '<button class="nut" type="button" onclick="veOSai()">Về ô cần sửa</button>'); }
+    toiCanhBao(b);
+  }, 40);
+}
+function toiCanhBao(b) { var p = b && (b.querySelector('.hoploi p') || b.querySelector('p')); if (!p) return; if (b.scrollIntoView) b.scrollIntoView({ block: 'center' }); p.focus({ preventScroll: true }); }
+function veOSai() { if (_oSai && _oSai.isConnected) { _oSai.scrollIntoView({ block: 'center' }); _oSai.focus(); } }
+document.addEventListener('input', function (e) { var x = e.target; if (x && x.classList && x.classList.contains('oloi')) { x.classList.remove('oloi'); x.removeAttribute('aria-invalid'); } });
+/* Khung đỏ cho chỗ tải dữ liệu bị lỗi. */
+function khungLoi(t) { return '<div class="hoptin hoploi" role="alert"><p tabindex="-1"><b>Cảnh báo.</b> ' + esc(t) + '</p></div>'; }
+/* Khung đỏ do người dùng vừa bấm mà sai: hiện trong khung o rồi đưa tới đó. them là phần nối sau. */
+function hienKhungLoi(o, t, them) { if (!o) return; var hep = o.id === 'nvkhach'; o.innerHTML = (hep ? '<div class="ganday">' : '') + khungLoi(t).replace(' role="alert"', '') + (hep && /^<button/.test(them || '') ? them + '</div>' : (hep ? '</div>' : '') + (them || '')); setTimeout(function () { toiCanhBao(o); }, 40); }
+/* Câu trợ lý nói khi nghe sai hoặc dữ liệu sai: cũng tô đỏ. */
+function laCauLoi(t) { return /[Ee]m chưa (nghe|nhận|rõ)|Chưa (ghi|gửi) được|chưa đúng|chưa nghe được|không kết nối|Không kết nối|không đúng|đã qua\.|không có trong lịch|chỉ nhận lịch|hai ngày khác nhau|nghe được nhiều giờ|chưa đổi được|đóng cửa|nói lại chỗ cần sửa/.test(String(t || '')); }
+function baoTin(t) { hienTin('thongbao', t); }
 function noiDung() {
   var ten = document.getElementById('ten').value.trim(), sdt = document.getElementById('sdt').value.trim(), gio = document.getElementById('gio').value;
   if (!ten || !sdt) { baoTin('Bạn vui lòng nhập họ tên và số điện thoại.'); document.getElementById(!ten ? 'ten' : 'sdt').focus(); return null; }
@@ -2500,7 +2563,7 @@ function taoGioLH() {
 }
 function maLichNgauNhien() { var bang = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', id = '', so = new Uint8Array(20); crypto.getRandomValues(so); for (var i = 0; i < 20; i++) id += bang.charAt(so[i] % 62); return id; }
 function datLichNV() {
-  function bao(t) { var b = document.getElementById('lhtb'); if (b) b.textContent = t; }
+  function bao(t) { hienTin('lhtb', t); }
   var ten = giaTri('lhten'), sdt = giaTri('lhsdt'), gs = document.getElementById('lhgio'), o = gs.options[gs.selectedIndex];
   if (!ten) { bao('Bạn nhập tên khách.'); document.getElementById('lhten').focus(); return; }
   if (!soDienThoaiDung(sdt)) { bao('Số điện thoại chưa đúng. Số di động có 10 số, bắt đầu bằng số 0.'); document.getElementById('lhsdt').focus(); return; }

@@ -452,7 +452,7 @@ GN.mo = function () { if (!ST || ST.xong) { ST = moi(); var tv = null; try { tv 
   if (dangMo() && document.getElementById('gnkhung')) ve(); };
 GN.trang = function () { GN.mo(); return thanhTren('Nói để đặt lịch') + '<div id="gnkhung">' + khung() + '</div>'; };
 function khung() {
-  var s = '<section class="the"><div id="gncau" tabindex="-1">' + (ST.nghe ? '<p class="gnnghe">Em nghe được: “' + esc(ST.nghe) + '”.</p>' : '') + '<p class="gnhoi">' + esc(ST.cau) + '</p></div>';
+  var s = '<section class="the"><div id="gncau" tabindex="-1"' + (laCauLoi(ST.cau) ? ' class="noiloi"' : '') + '>' + (laCauLoi(ST.cau) ? '<b class="gnhoi">Cảnh báo.</b>' : '') + (ST.nghe ? '<p class="gnnghe">Em nghe được: “' + esc(ST.nghe) + '”.</p>' : '') + '<p class="gnhoi">' + esc(ST.cau) + '</p></div>';
   if (ST.dang) return s + '</section>';
   if (ST.xong) return s + (ST.guiXong ? '<a class="nut chinh" href="#/thongbao">Xem trạng thái trong Thông báo</a>' : '') + '<button class="nut phu" type="button" onclick="GN.lamLai()">Đặt lịch khác</button><a class="nut phu" href="tel:' + SDT + '">Gọi cơ sở: ' + SDT_DOC + '</a></section>';
   if (GN.coMic()) s += '<button class="nut chinh gnmic" id="gnmic" type="button" onclick="GN.noi()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Bấm để nói</button>';

@@ -418,7 +418,7 @@ function nut(chu, lenh, kieu) { return '<button class="nut ' + (kieu || 'phu') +
 function hang(ten, chu, lenh, co, dl) { return '<button class="nut phu gkhang' + (co ? ' gkco' : '') + '" type="button"' + (dl || '') + ' onclick="' + lenh + '"><span>' + esc(ten) + '</span> <b>' + esc(chu) + '</b></button>'; }
 function chon(ten, co, lenh, dl) { return hang(ten, co ? 'Đã chọn' : 'Chọn', lenh, co, dl); }
 function khung() {
-  var s = '<section class="the"><div id="gkcau" tabindex="-1">' + (ST.nghe ? '<p class="gnnghe">Em nghe được: “' + esc(ST.nghe) + '”.</p>' : '') + '<p class="gnhoi">' + esc(ST.cau) + '</p></div>';
+  var s = '<section class="the"><div id="gkcau" tabindex="-1"' + (laCauLoi(ST.cau) ? ' class="noiloi"' : '') + '>' + (laCauLoi(ST.cau) ? '<b class="gnhoi">Cảnh báo.</b>' : '') + (ST.nghe ? '<p class="gnnghe">Em nghe được: “' + esc(ST.nghe) + '”.</p>' : '') + '<p class="gnhoi">' + esc(ST.cau) + '</p></div>';
   if (ST.dang) return s + '</section>';
   if (ST.xongHet) return s + nut('Ghi tiếp', 'GK.con(true)', 'chinh') + hang('Người làm: ' + ST.ktv, 'Đổi', 'GK.doiKTV()') + '<a class="nut phu" href="#/nhanvien/so">Sổ khách hôm nay</a></section>';
   if (GK.coMic()) s += '<button class="nut chinh gnmic" id="gkmic" type="button" onclick="GK.noi()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span> Bấm để nói</span></button>';
