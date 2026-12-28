@@ -1856,6 +1856,7 @@ function luuSo() {
   var dvc = document.getElementById('sodvchinh').value, gc = giaTri('soghichu');
   var du = { ngay: soChonNgay(), ten: ten, sdt: sdt, nv: nv, tm: tm, ck: ck, ghichu: dvc ? dvc + (gc ? '. ' + gc : '') : gc }, sua = SO.sua;
   if (sua) { du.dong = sua.dong; du.diachi = sua.diachi || ''; du.namsinh = sua.namsinh || ''; du.benhly = sua.benhly || ''; }
+  else { du.bao = 1; du.nguon = 'so'; }
   SO_DV_THEM.forEach(function (d) { du[d[0]] = layDV(d[0]); }); du.dichvu = dvc ? 1 : (sua ? (+sua.dichvu || 0) : 0);
   nutCho('nutso', true);
   soGoi('POST', du, function (loi, kq) {
@@ -2097,6 +2098,7 @@ function sbLuu(i) {
   SO_DV_THEM.forEach(function (d) { du[d[0]] = +r[d[0]] || 0; });
   du.dichvu = r.dv ? 1 : (+r.dichvu || 0);
   if (r.dong) { du.dong = r.dong; du.diachi = r.diachi || ''; du.namsinh = r.namsinh || ''; du.benhly = r.benhly || ''; }
+  else { du.bao = 1; du.nguon = 'bang'; }
   r._ban = 0; SB.dang[i] = 1; sbDatTT(i, 'Đang lưu...');
   soGoi('POST', du, function (loi, kq) {
     SB.dang[i] = 0;
