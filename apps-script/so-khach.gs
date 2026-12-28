@@ -1,5 +1,5 @@
 /**
- * Sổ khách Thanh Tùng (bản 3.8.2) - nhận dữ liệu từ Màn hình nhân viên (app và web), ghi vào Google Sheet sổ khách.
+ * Sổ khách Thanh Tùng (bản 3.8.3) - nhận dữ liệu từ Màn hình nhân viên (app và web), ghi vào Google Sheet sổ khách.
  * Chỉ nhận khi người gửi là nhân viên đã xác nhận email hoặc chủ cơ sở (kiểm bằng Firebase).
  * Mọi yêu cầu đi bằng POST, mã đăng nhập nằm trong nội dung, không nằm trong địa chỉ web.
  * lenh: 'doc' đọc sổ một ngày; 'xoa' xóa một dòng; không có lenh là ghi mới hoặc sửa dòng (có dong).
@@ -64,6 +64,20 @@ function laNhanVien(tok) {
   return email;
 }
 
+/* Bản 3.8.3: tháng này đã có tệp sổ chưa. */
+function coSoThang(ym) { return ym === THANG_MAU || !!PropertiesService.getScriptProperties().getProperty('so_' + ym); }
+
+/* Bản 3.8.3: chủ chạy tay trong trình soạn để tạo sẵn sổ tháng sau. Đã có rồi thì không tạo thêm. */
+function taoSoThangSau() {
+  var h = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM').split('-'), y = +h[0], m = +h[1] + 1;
+  if (m > 12) { m = 1; y++; }
+  var ym = y + '-' + ('0' + m).slice(-2), lock = LockService.getScriptLock();
+  lock.waitLock(60000);
+  try { var co = coSoThang(ym), ss = fileThang(ym); Logger.log((co ? 'Đã có sẵn: ' : 'Vừa tạo: ') + ss.getName() + ' ' + ss.getUrl()); }
+  finally { lock.releaseLock(); }
+}
+
+/* Người gọi phải đang giữ khóa nếu tháng chưa có tệp (xem doPost, taoSoThangSau). */
 function fileThang(ym) {
   if (ym === THANG_MAU) return SpreadsheetApp.openById(SO_MAU);
   var p = PropertiesService.getScriptProperties(), id = p.getProperty('so_' + ym);
@@ -80,7 +94,7 @@ function fileThang(ym) {
     var d = +g[1];
     if (d > soNgay) { ss.deleteSheet(sh); return; }
     sh.setName(g[1] + '.' + mm);
-    sh.getRange('B3:Q42').clearContent();
+    sh.getRange('B3:Q42').clearContent().clearNote();
     sh.getRange('A1').setValue('Danh sách khách hàng ' + g[1] + '.' + mm);
   });
   var tk = ss.getSheetByName('TỔNG KẾT');
@@ -151,6 +165,8 @@ function doPost(e) {
     if (!/^\d{4}-\d\d-\d\d$/.test(d.ngay || '')) return traVe({ ok: false, loi: 'Thiếu ngày.' });
     var homNay = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
     if (d.lenh === 'doc') {
+      // Bản 3.8.3: tháng chưa có sổ thì đọc cũng phải tạo tệp, nên giữ khóa để hai máy mở cùng lúc không tạo hai tệp.
+      if (!coSoThang(d.ngay.slice(0, 7))) lock.waitLock(60000);
       var t0 = trangNgay(d.ngay), ds0 = docNgay(t0.sh);
       if (!LA_QL && d.ngay < homNay) {
         var minh = String(d.nv || '').trim().toLowerCase();
