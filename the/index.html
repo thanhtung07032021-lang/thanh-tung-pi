@@ -272,7 +272,7 @@
 <script src="ghi-khach-noi.js"></script>
 
 <script>
-var SDT = '0931414139', SDT_DOC = '0931 41 41 39', PHIEN_BAN = '3.7';
+var SDT = '0931414139', SDT_DOC = '0931 41 41 39', PHIEN_BAN = '3.8';
 var NHAN_LICH_MAC_DINH = 'https://script.google.com/macros/s/AKfycbzAdl70zMY0kLKM2J-Q88hZASaR_jvXuxxL5yfUKJ9AVgEBYHMuASrN4mT1VDCWXPJq/exec';
 var KHUYEN_CAO_CHAN = 'Nếu một bên chân đột nhiên sưng, đau, nóng hoặc đỏ, bạn nên đi khám bác sĩ trước khi làm xoa bóp.';
 var DIA_CHI = '128/31 Lê Đức Thọ, Phường An Nhơn, Thành phố Hồ Chí Minh';
@@ -1823,12 +1823,20 @@ function htmlCombo(ds, lay, anTien) {
   return '<p>Trong đó ' + c.length + ' khách combo đã trả trước, ' + (so - c.length) + ' khách trả tiền.</p>' + (c.length ? '<h2>Khách combo: ' + c.length + '</h2><ul class="gia">' + c.map(function (x) {
     return '<li><span>Dòng ' + x.i + ': ' + esc(x.ten + (x.dv ? ', ' + x.dv : '') + (x.nv ? ', ' + x.nv + ' làm' : '')) + '</span><b>' + (x.n > 1 ? x.n + ' combo' : '1 combo') + (!anTien && x.tien ? ', thu thêm ' + docTien(x.tien) : '') + '</b></li>'; }).join('') + '</ul>' : '');
 }
+/* Nhắc dữ liệu còn thiếu trong ngày: số điện thoại, tiền, người làm (anh Tùng duyệt 28/12/2026). Chỉ nhắc, không chặn lưu. Khách combo không cần tiền. */
+function htmlThieu(ds) {
+  var co = ds.filter(function (r) { return String(r.ten || '').trim(); });
+  function muc(nhan, thieu) { var t = co.filter(thieu).map(function (r) { return String(r.ten).replace(/^'/, '').trim(); }); return t.length ? '<li><span>' + nhan + ': ' + esc(t.join(', ')) + '</span><b>' + t.length + ' khách</b></li>' : ''; }
+  var s = muc('Số điện thoại', function (r) { return String(r.sdt || '').replace(/\D/g, '').length < 9; }) +
+    muc('Tiền', function (r) { return !(+r.combo > 0) && !(+r.tm) && !(+r.ck); }) + muc('Người làm', function (r) { return !String(r.nv || '').trim(); });
+  return s ? '<h2>Còn thiếu</h2><ul class="gia thieu">' + s + '</ul>' : '';
+}
 function dvTuGhiChu(r) { return sbTachGhiChu(r.ghichu).dv || ''; }
 function veSo(kq) {
   var o = document.getElementById('dsso'); if (!o) return;
   SO.ds = kq.ds || []; SO.xoaCho = -1; SO.ds.forEach(function (r) { if (+r.tm) r.tm = chuanTien(r.tm); if (+r.ck) r.ck = chuanTien(r.ck); });
   var ds = kq.ds || [], tm = 0, ck = 0; ds.forEach(function (r) { tm += +r.tm || 0; ck += +r.ck || 0; });
-  var hc = htmlCombo(ds, dvTuGhiChu, !laQLSo() && !kq.rieng);
+  var hc = htmlCombo(ds, dvTuGhiChu, !laQLSo() && !kq.rieng) + (kq.rieng ? '' : htmlThieu(ds));
   var s = '<h2>Sổ ngày ' + esc(kq.trang) + ': ' + ds.length + ' khách</h2><p>Tiền mặt ' + docTien(tm) + ', chuyển khoản ' + docTien(ck) + ', cộng ' + docTien(tm + ck) + '.</p>' + hc;
   if (kq.rieng) s = '<h2>Sổ ngày ' + esc(kq.trang) + ', khách của ' + esc(kq.nv || '') + ': ' + ds.length + ' khách</h2><p>Ngày cũ, nhân viên chỉ xem khách của kỹ thuật viên đang chọn ở ô Kỹ thuật viên làm. Muốn xem khách người khác, bạn đổi tên ở ô đó.</p>' + (ds.length ? '<p>Tiền khách của ' + esc(kq.nv || '') + ': ' + docTien(tm + ck) + '.</p>' + hc : '');
   else if (!laQLSo()) s = '<h2>Sổ ngày ' + esc(kq.trang) + ': ' + ds.length + ' khách</h2>' + hc;
@@ -1985,7 +1993,7 @@ function sbVe(giuO) {
 }
 function sbTong() {
   var o = document.getElementById('sbtong'); if (!o) return;
-  var tm = 0, ck = 0, so = 0, theo = {}, hc = htmlCombo(SB.ds, function (r) { return r.dv; }, !laQLSo() && !SB.rieng);
+  var tm = 0, ck = 0, so = 0, theo = {}, hc = htmlCombo(SB.ds, function (r) { return r.dv; }, !laQLSo() && !SB.rieng) + (SB.rieng ? '' : htmlThieu(SB.ds));
   SB.ds.forEach(function (r) { if (!String(r.ten).trim()) return; so++; var a = +r.tm || 0, c = +r.ck || 0; tm += a; ck += c; var n = r.nv || 'Chưa chọn kỹ thuật viên'; theo[n] = theo[n] || { so: 0, tien: 0, cb: 0 }; theo[n].so++; if (+r.combo > 0) theo[n].cb++; theo[n].tien += a + c; });
   var ql = laQLSo(), nn = sbNgay().slice(8, 10) + '/' + sbNgay().slice(5, 7);
   if (SB.rieng) { o.innerHTML = '<h2>Ngày ' + nn + ', khách của ' + esc(SB.rieng) + ': ' + so + ' khách</h2><p>Tiền khách của ' + esc(SB.rieng) + ': ' + docTien(tm + ck) + '.</p>' + hc + '<p>Ngày cũ, nhân viên chỉ xem khách của kỹ thuật viên đang chọn ở ô phía trên bảng.</p>'; return; }
