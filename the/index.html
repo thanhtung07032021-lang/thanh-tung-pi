@@ -430,7 +430,7 @@ function taiDiem() {
     if (!r) return xinGanThe(tv, function (l2, ma) {
       if (!document.getElementById('diem')) return; if (l2) return hong(l2);
       trong('phieu'); trong('lichsu');
-      o.innerHTML = '<h2>Kích hoạt thẻ</h2><p>Khi đến cơ sở, bạn đọc mã này cho nhân viên:</p><p class="so"><span class="sr">Mã kích hoạt: ' + ma.split('').join(' ') + '</span><span aria-hidden="true">' + ma + '</span></p><p>Nhân viên gắn thẻ xong, điểm và phiếu liệu trình của bạn sẽ hiện ở đây. Làm một lần thôi.</p><button class="nut phu" type="button" onclick="taiDiem()">Tải lại</button>';
+      o.innerHTML = '<h2>Kích hoạt thẻ</h2><p>Khi đến cơ sở, bạn đọc mã này cho nhân viên:</p><p class="so"><span class="sr">Mã kích hoạt: ' + ma.split('').join(' ') + '</span><span aria-hidden="true">' + ma + '</span></p><p>Nhân viên kích hoạt xong, điểm và phiếu liệu trình của bạn sẽ hiện ở đây. Làm một lần thôi.</p><button class="nut phu" type="button" onclick="taiDiem()">Tải lại</button>';
     });
     hien('phieu'); hien('lichsu'); veDiem(o, r.k.diem || 0);
     if (r.k.phieu && r.k.phieu.tong) vePhieuFS(r.k.phieu); else if (r.k.phieuSheet && r.k.phieuSheet.id) taiPhieuSheet(r.k.phieuSheet);
@@ -1061,11 +1061,12 @@ function trangNhanVien(che) {
   var q = quyenNV();
   if (!docTV()) return thanhTren('Màn hình nhân viên') + '<section class="the"><p>Bạn cần đăng nhập bằng tài khoản nhân viên.</p><a class="nut chinh" href="#/taikhoan">Đăng nhập</a></section>';
   if (!q) return thanhTren('Màn hình nhân viên') + '<section class="the" id="nvchua"><p>Đang kiểm tra quyền nhân viên...</p></section>';
-  var s = thanhTren(che === 'noi' ? 'Nói để ghi khách' : che === 'bang' ? 'Sổ khách dạng bảng' : che === 'so' ? 'Sổ khách hôm nay' : che === 'khach' ? 'Danh sách khách' : (che === 'quanly' ? 'Quản lý nhân viên' : (che === 'lich' ? 'Lịch hẹn và đặt lịch' : che === 'viec' ? 'Việc của tôi' : (q === 2 ? 'Trang quản trị' : 'Màn hình nhân viên'))));
+  var s = thanhTren(che === 'noi' ? 'Nói để ghi khách' : che === 'kichhoat' ? 'Kích hoạt thẻ cho khách' : che === 'bang' ? 'Sổ khách dạng bảng' : che === 'so' ? 'Sổ khách hôm nay' : che === 'khach' ? 'Danh sách khách' : (che === 'quanly' ? 'Quản lý nhân viên' : (che === 'lich' ? 'Lịch hẹn và đặt lịch' : che === 'viec' ? 'Việc của tôi' : (q === 2 ? 'Trang quản trị' : 'Màn hình nhân viên'))));
   s += '<p class="vaitro">Bạn đang dùng quyền: <b>' + tenQuyen(q) + '</b>.</p>';
-  s += '<div class="ganday nvtab">' + (window.GK ? '<a class="nut ' + (che === 'noi' ? 'chinh' : 'phu') + '" href="#/nhanvien/noi"' + (che === 'noi' ? ' onclick="if (window.GK && GK.batDau) { GK.batDau(); return false; }"' : '') + '>Nói để ghi khách</a>' : '') + '<a class="nut ' + (che === 'bang' ? 'chinh' : 'phu') + '" href="#/nhanvien/bang">Sổ khách dạng bảng, cho máy tính</a><a class="nut ' + (che === 'so' ? 'chinh' : 'phu') + '" href="#/nhanvien/so">Sổ khách hôm nay</a><a class="nut ' + (!che ? 'chinh' : 'phu') + '" href="#/nhanvien">Tìm khách, ghi buổi</a><a class="nut ' + (che === 'lich' ? 'chinh' : 'phu') + '" href="#/nhanvien/lich">Lịch hẹn, đặt lịch cho khách</a><a class="nut ' + (che === 'khach' ? 'chinh' : 'phu') + '" href="#/nhanvien/khach">Danh sách khách</a>' + (q === 2 ? '<a class="nut ' + (che === 'quanly' ? 'chinh' : 'phu') + '" href="#/nhanvien/quanly">Quản lý nhân viên</a>' : '<a class="nut ' + (che === 'viec' ? 'chinh' : 'phu') + '" href="#/nhanvien/viec">Việc của tôi</a>') + '<a class="nut phu" href="#/moidangky">Mã QR mời khách đăng ký</a></div>';
+  s += '<div class="ganday nvtab">' + (window.GK ? '<a class="nut ' + (che === 'noi' ? 'chinh' : 'phu') + '" href="#/nhanvien/noi"' + (che === 'noi' ? ' onclick="if (window.GK && GK.batDau) { GK.batDau(); return false; }"' : '') + '>Nói để ghi khách</a>' : '') + '<a class="nut ' + (che === 'kichhoat' ? 'chinh' : 'phu') + '" href="#/nhanvien/kichhoat">Kích hoạt thẻ cho khách</a><a class="nut ' + (che === 'bang' ? 'chinh' : 'phu') + '" href="#/nhanvien/bang">Sổ khách dạng bảng, cho máy tính</a><a class="nut ' + (che === 'so' ? 'chinh' : 'phu') + '" href="#/nhanvien/so">Sổ khách hôm nay</a><a class="nut ' + (!che ? 'chinh' : 'phu') + '" href="#/nhanvien">Tìm khách, ghi buổi</a><a class="nut ' + (che === 'lich' ? 'chinh' : 'phu') + '" href="#/nhanvien/lich">Lịch hẹn, đặt lịch cho khách</a><a class="nut ' + (che === 'khach' ? 'chinh' : 'phu') + '" href="#/nhanvien/khach">Danh sách khách</a>' + (q === 2 ? '<a class="nut ' + (che === 'quanly' ? 'chinh' : 'phu') + '" href="#/nhanvien/quanly">Quản lý nhân viên</a>' : '<a class="nut ' + (che === 'viec' ? 'chinh' : 'phu') + '" href="#/nhanvien/viec">Việc của tôi</a>') + '<a class="nut phu" href="#/moidangky">Mã QR mời khách đăng ký</a></div>';
   if (chuaXacNhan()) s += '<section class="the"><h2>Bạn chưa xác nhận email</h2><p>Bạn cần bấm đường link trong thư xác nhận mà app gửi tới email của bạn. Chưa xác nhận thì chưa lưu được điểm, buổi và lịch.</p><button class="nut chinh" id="nutxn" type="button" onclick="guiLaiXacNhan()">Gửi lại thư xác nhận</button><button class="nut phu" id="nutxn2" type="button" onclick="kiemLaiXacNhan()">Tôi đã bấm link, kiểm tra lại</button><div id="thongbao" role="alert" class="an" tabindex="-1"></div></section>';
   if (che === 'noi' && window.GK) return s + GK.trang();
+  if (che === 'kichhoat') return s + trangKichHoat();
   if (che === 'so') return s + trangSoKhach();
   if (che === 'bang') return s + trangSoBang();
   if (che === 'khach') return s + '<section class="the" id="dskhach" aria-live="polite"><p>Đang tải danh sách khách...</p></section>';
@@ -1150,6 +1151,7 @@ function dangKyHo() {
 }
 function phieuDangDung(k) { var p = k && k.phieu; if (!p || !p.tong) return null; return p; }
 function veKhachNV(tin) {
+  if (document.getElementById('kichket')) return veKichXong(tin);
   var k = NV.k, o = document.getElementById('nvkhach'); if (!o || !k) return;
   var p = phieuDangDung(k), daLam = p ? (p.buoi || []).length : 0, tong = p ? p.tong : 10;
   var s = '<section class="the"><h2>' + esc(k.ten) + ', mã ' + esc(k.ma || '') + '</h2><p class="tong">' + (k.diem || 0) + ' điểm</p><p>' + esc(p ? 'Liệu trình ' + (p.ma || '') + ': đã làm ' + daLam + ' trên ' + tong + ' buổi' + (p.tang ? ', buổi tặng: ' + p.tang : ', buổi tặng chưa dùng') + '.' : 'Chưa có phiếu liệu trình.') + '</p></section>';
@@ -1171,6 +1173,60 @@ function veKhachNV(tin) {
   NV.chon = 0;
   veLichSuNV(); veGanThe();
 }
+/* Trang "Kích hoạt thẻ cho khách" (anh Tùng, 28/12/2026): vào thẳng bằng mã 4 số, không phải tìm khách trước. */
+function trangKichHoat() {
+  return '<section class="the"><h2>Nhập mã của khách</h2><p>Khách mở app, vào mục Tài khoản, đọc mã kích hoạt 4 số cho bạn.</p>' + oNhap('kichma', 'Mã kích hoạt 4 số', 'text', 'inputmode="numeric" maxlength="7" autocomplete="off" onkeydown="if(event.key===\'Enter\')timMaKich()"', 'Ví dụ: 1234') +
+    '<div style="height:12px"></div><button class="nut chinh" id="nutkichtim" type="button" onclick="timMaKich()">Kiểm tra mã</button><div id="tbkich" class="an"></div></section><div id="kichket"></div>';
+}
+function timMaKich() {
+  var o = document.getElementById('kichma'), ma = giaTri('kichma').replace(/\D/g, ''), kk = document.getElementById('kichket'), tb = document.getElementById('tbkich'); if (!kk) return;
+  kk.innerHTML = ''; tb.className = 'an'; tb.innerHTML = ''; NV.k = null;
+  if (ma.length !== 4) return hienTin('tbkich', 'Mã phải đủ 4 số. Bạn hỏi lại khách.', o);
+  nutCho('nutkichtim', true);
+  goiFS('POST', FS + ':runQuery', { structuredQuery: { from: [{ collectionId: 'xinthe' }], where: { fieldFilter: { field: { fieldPath: 'ma' }, op: 'EQUAL', value: veFS(ma) } }, limit: 10 } }, function (loi, kq) {
+    nutCho('nutkichtim', false); if (!document.getElementById('kichket')) return;
+    if (loi) return hienTin('tbkich', loi, o);
+    NV.xin = (kq || []).filter(function (d) { return d.document; }).map(function (d) { return docTruong(d.document.fields || {}); });
+    if (!NV.xin.length) return hienTin('tbkich', 'Mã ' + ma.split('').join(' ') + ' không đúng, hoặc thẻ đã kích hoạt rồi. Bạn hỏi khách đọc lại mã trên app.', o);
+    if (NV.xin.length === 1) return xemKich(0);
+    kk.innerHTML = '<section class="the">' + khungLoi('Có ' + NV.xin.length + ' khách trùng mã này. Bạn hỏi tên và số điện thoại, rồi chọn đúng người.') + NV.xin.map(function (y, i) { return '<button class="nut phu" type="button" onclick="xemKich(' + i + ')">Chọn ' + esc(y.ten + ', số ' + y.sdt) + '</button>'; }).join('') + '</section>';
+    toiCanhBao(kk);
+  });
+}
+function xemKich(i) {
+  var y = NV.xin && NV.xin[i], kk = document.getElementById('kichket'); if (!y || !kk) return;
+  var khoa = khoaSDT(y.sdt); NV.sdt = y.sdt; NV.khoa = khoa; NV.kichY = y; kk.innerHTML = '<section class="the"><p>Đang tìm thẻ...</p></section>';
+  goiFS('POST', FS + ':runQuery', { structuredQuery: { from: [{ collectionId: 'xinthe' }], where: { fieldFilter: { field: { fieldPath: 'khoa' }, op: 'EQUAL', value: veFS(khoa) } }, limit: 10 } }, function (l1, kq) {
+    if (l1) return hienKhungLoi(kk, l1);
+    var trung = (kq || []).filter(function (d) { return d.document; }).length;
+    layKhach(khoa, function (l2, r) {
+      if (!document.getElementById('kichket') || NV.khoa !== khoa) return;
+      if (l2) return hienKhungLoi(kk, l2);
+      if (r && r.k.daGan) return hienKhungLoi(kk, 'Thẻ số ' + y.sdt + ' đã kích hoạt cho một tài khoản khác. Chưa đổi gì. Bạn hỏi lại số của khách, hoặc báo quản lý.', nutMoThe());
+      NV.k = r ? r.k : null; NV.cap = r ? r.cap : '';
+      var gon = function (x) { return ' ' + boDau(x).replace(/^(anh|chi|co|chu|bac|em|ong|ba)\s+/, '').trim() + ' '; }, a = gon(y.ten), b = r ? gon(r.k.ten) : a, lech = [];
+      if (a.indexOf(b) < 0 && b.indexOf(a) < 0) lech.push('Tên không khớp: app ghi ' + y.ten + ', thẻ ở cơ sở ghi ' + r.k.ten + '.');
+      if (trung > 1) lech.push('Có ' + trung + ' tài khoản cùng khai số ' + y.sdt + '.');
+      kk.innerHTML = '<section class="the">' + (lech.length ? khungLoi(lech.join(' ') + ' Bạn hỏi kỹ khách trước khi kích hoạt.') : '') + '<h2 id="kichten" tabindex="-1">' + esc(y.ten) + '</h2><p>Số điện thoại: ' + esc(y.sdt) + '</p><p>' + (r ? 'Đã có thẻ ở cơ sở, ' + (r.k.diem || 0) + ' điểm.' : 'Khách mới, app sẽ tạo thẻ luôn.') + '</p><p>Hỏi khách đúng tên và số này rồi mới bấm.</p><button class="nut chinh" id="nutkich" type="button" onclick="kichThe()">' + (lech.length ? 'Đã hỏi khách, vẫn kích hoạt' : 'Đúng khách, kích hoạt thẻ') + '</button><div id="thongbao" class="an" tabindex="-1"></div></section>';
+      if (lech.length) toiCanhBao(kk); else { var h = document.getElementById('kichten'); h.scrollIntoView({ block: 'center' }); h.focus({ preventScroll: true }); }
+    });
+  });
+}
+function kichThe() {
+  var y = NV.kichY; if (!y) return;
+  function gan() { suaKhach('nutkich', function (k) { if (k.daGan) return 'Thẻ này đã kích hoạt cho một tài khoản. Chưa đổi gì.'; k.uid = y.uid; k.daGan = true; },
+    function () { goiFS('DELETE', 'xinthe/' + y.uid, null, function () {}); return 'Đã kích hoạt thẻ cho ' + y.ten + ', số ' + y.sdt + '. Khách bấm Tải lại trên app để xem điểm.'; }, 'Kích hoạt thẻ trên app', 0); }
+  if (NV.k) return gan();
+  nutCho('nutkich', true);
+  var k = { ten: y.ten, sdt: y.sdt, ma: soMaThe(), diem: 0, daTich: 0, daDoi: 0, ngayDangKy: ngayNay() };
+  luuKhach(NV.khoa, k, '', function (loi, cap) { nutCho('nutkich', false); if (loi) return baoNV(loi); NV.k = k; NV.cap = cap; gan(); });
+}
+function nutMoThe() { return '<a class="nut phu" href="#/nhanvien" onclick="NV.moThe=1">Mở thẻ khách này</a>'; }
+function veKichXong(tin) {
+  var kk = document.getElementById('kichket'), o = document.getElementById('kichma'); if (o) o.value = '';
+  kk.innerHTML = '<section class="the"><div id="thongbao" class="an" tabindex="-1"></div>' + nutMoThe() + '</section>';
+  baoNV(tin || 'Đã lưu xong.'); var b = document.getElementById('thongbao'); b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true });
+}
 /* Bản 3.9: gắn thẻ với tài khoản app tại quầy. Nhân viên hỏi khách mã 4 số rồi bấm đúng nút có mã đó. */
 function veGanThe() {
   var o = document.getElementById('nvgan'), khoa = NV.khoa; if (!o || !NV.k) return;
@@ -1180,18 +1236,18 @@ function veGanThe() {
     var x = document.getElementById('nvgan'); if (!x || NV.khoa !== khoa) return;
     NV.xin = (kq || []).filter(function (d) { return d.document; }).map(function (d) { return docTruong(d.document.fields || {}); });
     x.innerHTML = '<h2>Tài khoản app</h2>' + (loi ? khungLoi(loi) : NV.xin.length ? (NV.xin.length > 1 ? khungLoi('Có ' + NV.xin.length + ' tài khoản cùng khai số này. Bạn hỏi kỹ mã trên máy của khách.') : '') +
-      '<p>Hỏi khách mã 4 số trên app, rồi gõ vào đây.</p>' + oNhap('nvma4', 'Mã 4 số khách đọc', 'text', 'inputmode="numeric" maxlength="4" autocomplete="off"', '') + '<div style="height:10px"></div><button class="nut phu" id="nutgan" type="button" onclick="ganTheNV()">Gắn thẻ với app</button><div id="tbgan" class="an"></div>' : '<p>Khách chưa đăng ký app bằng số này.</p>');
+      '<p>Hỏi khách mã 4 số trên app, rồi gõ vào đây.</p>' + oNhap('nvma4', 'Mã 4 số khách đọc', 'text', 'inputmode="numeric" maxlength="4" autocomplete="off"', '') + '<div style="height:10px"></div><button class="nut phu" id="nutgan" type="button" onclick="ganTheNV()">Kích hoạt thẻ</button><div id="tbgan" class="an"></div>' : '<p>Khách chưa đăng ký app bằng số này.</p>');
   });
 }
 function ganTheNV() {
   var ma = giaTri('nvma4').replace(/\D/g, ''), o = document.getElementById('nvma4');
   if (ma.length !== 4) { hienTin('tbgan', 'Mã phải đủ 4 số. Bạn hỏi lại khách.', o); return; }
   var y = (NV.xin || []).filter(function (x) { return String(x.ma) === ma; });
-  if (!y.length) { hienTin('tbgan', 'Mã ' + ma.split('').join(' ') + ' không đúng. Chưa gắn thẻ. Bạn hỏi khách đọc lại mã trên app.', o); return; }
+  if (!y.length) { hienTin('tbgan', 'Mã ' + ma.split('').join(' ') + ' không đúng. Chưa kích hoạt thẻ. Bạn hỏi khách đọc lại mã trên app.', o); return; }
   if (y.length > 1) { hienTin('tbgan', 'Hai tài khoản trùng mã nên chưa gắn được. Bạn báo quản lý.', o); return; }
   y = y[0];
   suaKhach('nutgan', function (k) { if (k.daGan) return 'Thẻ này đã gắn với một tài khoản. Muốn đổi, bạn gỡ trước.'; k.uid = y.uid; k.daGan = true; },
-    function () { goiFS('DELETE', 'xinthe/' + y.uid, null, function () {}); return 'Đã gắn thẻ với app của ' + y.ten + '.'; }, 'Gắn thẻ với tài khoản app', 0);
+    function () { goiFS('DELETE', 'xinthe/' + y.uid, null, function () {}); return 'Đã kích hoạt thẻ trên app của ' + y.ten + '. Khách bấm Tải lại trên app để xem.'; }, 'Kích hoạt thẻ trên app', 0);
 }
 function goTheNV() { suaKhach('nutgo', function (k) { k.uid = ''; k.daGan = false; }, function () { return 'Đã gỡ thẻ khỏi app.'; }, 'Gỡ thẻ khỏi tài khoản app', 0); }
 var _psCho = '';
@@ -1269,7 +1325,7 @@ function xoaLanNV(i) {
   }
   lam(0);
 }
-function nguoiLam() { var n = giaTri('nvnguoi'); try { localStorage.setItem('tt_nguoilam', n); } catch (e) {} return n; }
+function nguoiLam() { if (!document.getElementById('nvnguoi')) return ''; var n = giaTri('nvnguoi'); try { localStorage.setItem('tt_nguoilam', n); } catch (e) {} return n; }
 /* Bản 3.7: mỗi lần sửa thẻ kèm một dòng nhật ký việc (viec/...). Máy chủ kiểm email, uid và giờ thật của người làm. */
 var GOC_FS = 'projects/thanhtungapp/databases/(default)/documents/';
 function emailToi() { try { return (localStorage.getItem('tt_email') || '').toLowerCase(); } catch (e) { return ''; } }
@@ -1463,7 +1519,7 @@ function taiDSNV() {
 function sauVeNhanVien(che) {
   if (document.getElementById('nvchua')) { kiemNV(function (q) { var o = document.getElementById('nvchua'); if (!o) return; if (q) veTrang(); else o.innerHTML = '<p>Tài khoản này chưa có quyền nhân viên. Bạn nhờ chủ cơ sở thêm email của bạn.</p>'; }); return; }
   if (che === 'khach') taiDSKhach();
-  if (!che) taiChonKhach();
+  if (!che) { taiChonKhach(); if (NV.moThe) { NV.moThe = 0; NV.chon = 1; timKhachNV(); } }
   if (che === 'quanly' && quyenNV() === 2) { taiDSNV(); taiDSKTV(); taiViecNV(); taiYeuCauXoa(); }
   if (che === 'viec') taiViecNV();
   if (!che || che === 'so') taiTenNV();

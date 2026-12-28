@@ -80,7 +80,7 @@ var APPTHU = (function () {
 '''
 i = s.index('<head>') + 6; s = s[:i] + GIA + s[i:]
 THANH = '''<section id="baothu" aria-label="App thử" style="padding:10px 14px;background:#FFF1CC;color:#4A3500">
-<p style="margin:0 0 8px;font-weight:700">App thử 3.9 lần 2, dữ liệu giả. Đang ở vai: <span id="thuvai"></span>.</p>
+<p style="margin:0 0 8px;font-weight:700">App thử 3.9 lần 3, dữ liệu giả. Đang ở vai: <span id="thuvai"></span>.</p>
 <div style="display:grid;gap:6px"><button type="button" class="nut phu" style="margin:0" onclick="APPTHU.doi('khach')">Vai khách</button><button type="button" class="nut phu" style="margin:0" onclick="APPTHU.doi('nv')">Vai nhân viên</button><button type="button" class="nut phu" style="margin:0" onclick="APPTHU.doi('la')">Vai người lạ, khai trùng số</button><button type="button" class="nut phu" style="margin:0" onclick="APPTHU.moi()">Làm lại từ đầu</button></div></section>
 '''
 s = r(s, '<div id="noidung"></div>', THANH + '<div id="noidung"></div>')
