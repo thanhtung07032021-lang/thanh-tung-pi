@@ -21,6 +21,20 @@ c('em làm cho anh Mười toàn thân giác hơi hai lần', ['anh Mười', 't
 c('chị Chín vật lý trị liệu trả tiền mặt và chuyển khoản', ['chị Chín', 'vltl', {}, false, 'hai', null, '', '']);
 c('Trần Văn Một', ['Trần Văn Một', '', {}, false, '', null, '', ''], 'ten');
 c('dạ chị Út', ['chị Út', '', {}, false, '', null, '', ''], 'ten');
+/* 28/12/2026: nói một câu đủ hết, có cả người làm, máy nghe lệch tên */
+c('Hôm nay xin được một khách bấm huyệt toàn thân chị Huyền thu tiền mặt', ['chị Huyền', 'toanthan', {}, false, 'tm', null, '', 'Sinh']);
+c('Hôm nay Sinh được một khách bấm huyệt toàn thân chị Huyền thu tiền mặt', ['chị Huyền', 'toanthan', {}, false, 'tm', null, '', 'Sinh']);
+c('Hiện có một khách chú Tư cổ vai gáy chuyển khoản', ['chú Tư', 'covaigay', {}, false, 'ck', null, '', 'Hiển']);
+c('Đạt mới làm một khách anh Nam thắt lưng giác hơi tiền mặt', ['anh Nam', 'thatlung', { giachoi: 1 }, false, 'tm', null, '', 'Đạt']);
+c('chị Huyền bấm huyệt toàn thân tiền mặt xinh làm', ['chị Huyền', 'toanthan', {}, false, 'tm', null, '', 'Sinh']);
+c('chú Tư bấm huyệt toàn thân tiền mặt người làm là Huy', ['chú Tư', 'toanthan', {}, false, 'tm', null, '', 'Huy']);
+c('bấm huyệt toàn thân cho cô Lan chuyển khoản', ['cô Lan', 'toanthan', {}, false, 'ck', null, '', '']);
+c('chị Thu bấm huyệt toàn thân thu tiền mặt', ['chị Thu', 'toanthan', {}, false, 'tm', null, '', '']);
+c('khách tên Huyền thu tiền mặt toàn thân', ['Huyền', 'toanthan', {}, false, 'tm', null, '', '']);
+c('một khách bấm huyệt toàn thân thu tiền mặt', ['', 'toanthan', {}, false, 'tm', null, '', '']);
+c('Long được một khách toàn thân chị Hoa tiền mặt', ['chị Hoa', 'toanthan', {}, false, 'tm', null, '', '']);
+c('chú Tư làm một lượt toàn thân tiền mặt', ['chú Tư', 'toanthan', {}, false, 'tm', null, '', '']);
+la('người làm lạ thì nói rõ', P.cau('Long được một khách toàn thân chị Hoa tiền mặt', 'khach', KTV).ktvLa, 'long');
 la('tiền ba trăm nghìn', P.timTien('ba trăm nghìn'), 300); la('tiền 250k', P.timTien('250k'), 250); la('tiền 450000 đồng', P.timTien('450000 đồng'), 450); la('tiền bốn trăm năm mươi', P.timTien('bốn trăm năm mươi nghìn'), 450); la('không tiền', P.timTien('toàn thân'), null);
 la('lệnh hết', P.lenh('hết rồi'), 'het'); la('lệnh còn', P.lenh('còn'), 'tiep'); la('lệnh đếm', P.lenh('hôm nay làm được bao nhiêu khách'), 'dem'); la('lệnh đúng', P.lenh('đúng rồi'), 'dongy'); la('lệnh hủy', P.lenh('hủy'), 'huy');
 la('ktv nói tên', P.timKTV('Sinh làm', KTV), 'Sinh'); la('ktv không nhầm', P.timKTV('chị Sinh bấm huyệt', KTV), 'Sinh');

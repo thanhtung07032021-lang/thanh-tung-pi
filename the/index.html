@@ -2257,7 +2257,7 @@ function khungLoi(t) { return '<div class="hoptin hoploi" role="alert"><p tabind
 /* Khung đỏ do người dùng vừa bấm mà sai: hiện trong khung o rồi đưa tới đó. them là phần nối sau. */
 function hienKhungLoi(o, t, them) { if (!o) return; var hep = o.id === 'nvkhach'; o.innerHTML = (hep ? '<div class="ganday">' : '') + khungLoi(t).replace(' role="alert"', '') + (hep && /^<button/.test(them || '') ? them + '</div>' : (hep ? '</div>' : '') + (them || '')); setTimeout(function () { toiCanhBao(o); }, 40); }
 /* Câu trợ lý nói khi nghe sai hoặc dữ liệu sai: cũng tô đỏ. */
-function laCauLoi(t) { return /[Ee]m chưa (nghe|nhận|rõ)|Chưa (ghi|gửi) được|chưa đúng|chưa nghe được|không kết nối|Không kết nối|không đúng|đã qua\.|không có trong lịch|chỉ nhận lịch|hai ngày khác nhau|nghe được nhiều giờ|chưa đổi được|đóng cửa|nói lại chỗ cần sửa/.test(String(t || '')); }
+function laCauLoi(t) { return /[Ee]m chưa (nghe|nhận|rõ)|Chưa (ghi|gửi) được|chưa đúng|chưa nghe được|không kết nối|Không kết nối|không đúng|đã qua\.|không có trong lịch|chỉ nhận lịch|hai ngày khác nhau|nghe được nhiều giờ|chưa đổi được|đóng cửa|nói lại chỗ cần sửa|Chỉ còn thiếu người làm|không khớp ai trong danh sách/.test(String(t || '')); }
 function baoTin(t) { hienTin('thongbao', t); }
 function noiDung() {
   var ten = document.getElementById('ten').value.trim(), sdt = document.getElementById('sdt').value.trim(), gio = document.getElementById('gio').value;

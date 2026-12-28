@@ -67,10 +67,12 @@ var APPTHU = (function () {
   function dat(v) { var a = APPVAI[v]; localStorage.setItem('thu_vai', v); ['tt_nvten', 'tt_nguoilam', 'tt_lich', 'tt_magui'].forEach(function (k) { localStorage.removeItem(k); });
     localStorage.setItem('tt_tv', '1'); localStorage.setItem('tt_ten', a[2]); localStorage.setItem('tt_sdt', a[3]); localStorage.setItem('tt_email', a[1]); localStorage.setItem('tt_rt', 'thu'); localStorage.setItem('tt_nv', String(a[4])); localStorage.setItem('tt_xinquyen', '1'); if (a[4]) { localStorage.setItem('tt_xacnhan', '1'); localStorage.setItem('tt_nvten', a[2]); } }
   if (!localStorage.getItem('thu_vai')) dat('khach');
-  return { vai: vai, gieo: function () { if (S.d['nhanvien/nhanvien@thu.vn']) return; function f(p, o) { S.d[p] = { f: goiTruong(o), t: gio() }; }
-      f('nhanvien/nhanvien@thu.vn', { email: 'nhanvien@thu.vn', ten: 'Nhân viên thử', vaiTro: 'nhanvien' }); f('ktv/tho-mot', { ten: 'Thợ Một', ngayThem: ngayNay() }); f('ktv/tho-hai', { ten: 'Thợ Hai', ngayThem: ngayNay() });
+  return { vai: vai, gieo: function () { function f(p, o) { S.d[p] = { f: goiTruong(o), t: gio() }; }
+      if (!S.d['ktv/k0']) { delete S.d['ktv/tho-mot']; delete S.d['ktv/tho-hai']; ['Hiển', 'Sinh', 'Đạt', 'Huy', 'Tùng'].forEach(function (n, i) { f('ktv/k' + i, { ten: n, ngayThem: ngayNay() }); }); localStorage.removeItem('tt_gk_ktv'); localStorage.removeItem('tt_tennv'); luu(); }
+      if (S.d['nhanvien/nhanvien@thu.vn']) return;
+      f('nhanvien/nhanvien@thu.vn', { email: 'nhanvien@thu.vn', ten: 'Nhân viên thử', vaiTro: 'nhanvien' });
       var k = 'khach/' + khoaSDT('0900000001'); f(k, { ten: 'Khách Thử', sdt: '0900000001', ma: 'TT000001', diem: 3, daTich: 3, daDoi: 0, ngayDangKy: ngayNay(), capNhat: new Date().toISOString() });
-      f(k + '/lichsu/mau', { ngay: ngayNay(), noiDung: 'Bấm huyệt toàn thân', diem: 3, nguoi: 'Thợ Một', thoiGian: new Date().toISOString() }); luu(); },
+      f(k + '/lichsu/mau', { ngay: ngayNay(), noiDung: 'Bấm huyệt toàn thân', diem: 3, nguoi: 'Sinh', thoiGian: new Date().toISOString() }); luu(); },
     doi: function (v) { dat(v); location.hash = v === 'nv' ? '#/nhanvien' : '#/taikhoan'; location.reload(); },
     moi: function () { localStorage.clear(); dat('khach'); location.hash = '#/taikhoan'; location.reload(); } };
 })();

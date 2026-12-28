@@ -82,6 +82,23 @@ GKH.timNguoi = function (t, ds) {
   }
   return '';
 };
+/* Bản 3.9 (28/12/2026): nói một câu đủ hết, có cả người làm: "Hôm nay Sinh được một khách...", "..., Sinh làm". Máy hay nghe lệch tên (Sinh thành "xin") nên so gần âm ở đúng chỗ đó.
+   Trả về ktv (tên trong danh sách), la (chữ nghe được mà không khớp ai), con (câu đã bỏ phần người làm, để không lẫn với tên khách). */
+var DEM_NL = /^(dạ|vâng|ừ|ờ|à|thưa|em|anh|chị|bạn|thợ|kỹ|thuật|viên|nhân|hôm|nay|bữa|sáng|chiều|tối|trưa|vừa|mới|rồi|đã|báo|thì|là|,)$/;
+GKH.tachNguoi = function (t, ds) {
+  var s = sach(t), m = /^(.{1,40}?) (?:(?:vừa|mới|đã) )?(?:được|có|làm được|làm|nhận được|nhận|bấm được|bấm) (?:thêm )?(?:một|hai|ba|1|2|3) (?:khách|người|ca|lượt)(?= )/.exec(s), chu = '', con = s;
+  if (m) { chu = m[1]; con = ' khách' + s.slice(m[0].length); }
+  else if ((m = /(?: ,)?(?: (?:do|người làm là|người làm|thợ|nhân viên|kỹ thuật viên))? (\S+) làm(?: ạ| nha| nhé| đó)* $/.exec(s))) { chu = m[1]; con = s.slice(0, m.index) + ' '; }
+  if (!m) return { ktv: '', la: '', con: t };
+  chu = chu.trim().split(' ').filter(function (w) { return w && !DEM_NL.test(w); }).join(' ');
+  if (!chu) return { ktv: '', la: '', con: con.trim() };
+  var k = GKH.timNguoi(chu, ds);
+  if (!k && chu.indexOf(' ') > 0) k = GKH.timNguoi(chu.split(' ').pop(), ds);
+  if (!k && !/^ khách/.test(con)) return { ktv: '', la: '', con: t };
+  /* "chú Tư làm một lượt toàn thân": không khớp người làm, câu cũng không còn tên khách nào khác, thì đó là tên khách. */
+  if (!k && XUNG.indexOf(m[1].trim().replace(/^(?:dạ|hôm nay|bữa nay|nay) /, '').split(' ')[0]) >= 0 && !GKH.timTen(con)) return { ktv: '', la: '', con: t };
+  return { ktv: k, la: k ? '' : chu, con: con.trim() };
+};
 /* Tên người làm ứng với tài khoản đang đăng nhập: đúng cả tên, hoặc đúng chữ cuối ("Nguyễn Văn Sinh" là Sinh). Không đoán gần âm. */
 GKH.nguoiCuaTK = function (ten, ds) {
   function c(x) { return String(x || '').trim().toLowerCase().normalize('NFC').replace(/\s+/g, ' '); }
@@ -99,11 +116,21 @@ var MO_DAU = /^(?:(?:dạ|vâng|ừ|ờ|à|thưa|hôm nay|bữa nay|nay|vừa r�
 var CAT = /( , | (?:làm|bấm|xoa|mát|massage|trị liệu|hỗ trợ|đau|mỏi|nhức|cứng|châm|trâm|chăm|giác|điện|chạy|thoát|suy|giãn|vật lý|toàn thân|cổ vai|thắt lưng|combo|com bô|trả|thu|tiền|chuyển|số điện thoại|điện thoại|sđt|số|tại nhà|ở nhà|liệu trình|phiếu|dịch vụ|gói|\d))(?= )/;
 /* Tên khách: phần đứng trước dịch vụ. dangHoi: câu đang hỏi tên, lấy cả câu. */
 GKH.timTen = function (t, dangHoi) {
+  /* "chị Thu", "tên Thu" là tên người, khác với "thu tiền". */
+  t = String(t || '').replace(/(^|\s)(chị|cô|anh|chú|bác|bà|em|bé|dì|thím|tên|tên là) thu(?=\s*(?:,|$|\s(?!tiền|bằng|trước|\d|một|hai|ba|bốn|năm|sáu|bảy|tám|chín)))/giu, '$1$2 thuuu');
+  return GKH.timTen0(t, dangHoi).replace(/thuuu/gi, 'Thu');
+};
+GKH.timTen0 = function (t, dangHoi) {
   var s = sach(t), m = /(?:khách |người )?(?:tên khách là|tên là|tên) (.+?)(?= , | (?:làm|bấm|số|sđt|điện thoại)(?= )| $)/.exec(s), x;
-  if (m) x = m[1];
+  if (m) { x = m[1]; var cm = CAT.exec(' ' + x + ' '); if (cm && cm.index > 0) x = (' ' + x + ' ').slice(0, cm.index); }
   else {
     var b = s.trim().replace(MO_DAU, ''), c = CAT.exec(' ' + b + ' ');
     x = c ? (' ' + b + ' ').slice(0, c.index) : (dangHoi ? b : '');
+    /* Tên nói sau dịch vụ: "một khách bấm huyệt toàn thân chị Huyền, thu tiền mặt". */
+    if (c && !x.trim().replace(MO_DAU, '')) {
+      var sau = (' ' + b + ' ').slice(c.index), v = new RegExp(' (?:cho |khách )?((?:' + XUNG.join('|') + ') (?!làm |bấm |ghi |vừa |mới |trả |thu |chuyển )[^,]+?)(?= , | $)').exec(sau);
+      if (v) { var cv = CAT.exec(' ' + v[1] + ' '); x = cv ? (' ' + v[1] + ' ').slice(0, cv.index) : v[1]; }
+    }
   }
   x = String(x || '').trim().replace(MO_DAU, '').replace(/(?: (?:người|lượt|ca|buổi|ạ|nha|nhé|nghen|đó|này))+\s*$/, '');
   /* "chú Tư một bấm huyệt": chữ số đứng ngay trước dịch vụ là số lượt, không phải tên. Bỏ đi mà chỉ còn tiếng xưng hô thì giữ lại, vì đó là tên (cô Ba, chị Hai). */
@@ -125,10 +152,11 @@ GKH.lenh = function (t) {
 };
 /* Hiểu một câu, buoc là câu đang hỏi. */
 GKH.cau = function (t, buoc, dsKTV) {
+  var n = buoc === 'ten' ? { ktv: '', la: '', con: t } : GKH.tachNguoi(t, dsKTV), t0 = t; t = n.con;
   var d = GKH.timDV(t), p = H.timSDT(t);
   return {
-    goc: H.locMay(t), ten: GKH.timTen(p.sdt ? p.con : t, buoc === 'ten'), chinh: d.chinh, chung: d.chung, them: d.them, nha: d.nha,
-    combo: GKH.laCombo(t), tra: GKH.timTra(t), tien: GKH.timTien(p.sdt ? p.con : t), sdt: p.sdt, sdtLoi: p.sdt ? '' : p.loi, ktv: GKH.timKTV(t, dsKTV)
+    goc: H.locMay(t0), ktvLa: n.la, ten: GKH.timTen(p.sdt ? p.con : t, buoc === 'ten'), chinh: d.chinh, chung: d.chung, them: d.them, nha: d.nha,
+    combo: GKH.laCombo(t), tra: GKH.timTra(t), tien: GKH.timTien(p.sdt ? p.con : t), sdt: p.sdt, sdtLoi: p.sdt ? '' : p.loi, ktv: n.ktv || GKH.timKTV(t, dsKTV)
   };
 };
 goc.GKH = GKH;
@@ -252,9 +280,16 @@ GK.nhan = function (t, khac) {
   if (l === 'thang' && ST.ktv) return GK.thang();
   if (l === 'dem' && ST.ktv) return dat(b === 'ktv' ? 'khach' : b, chuBang() + (laQL() ? ' ' + tongCoSo() : ''));
   if (b === 'ktv') {
-    var n = P.timNguoi(t, dsKTV()), i;
-    for (i = 0; !n && khac && i < khac.length; i++) n = P.timNguoi(khac[i], dsKTV());
-    if (!n) { ST.cau = 'Em chưa nhận ra tên người làm. Anh nói lại một trong các tên: ' + dsKTV().join(', ') + '. Hoặc bấm vào tên ở bên dưới.'; return ve(); }
+    var ds = dsKTV(), n = P.timNguoi(t, ds), i, r0 = P.cau(t, 'khach', ds), du = !!(r0.ten || r0.chinh || r0.chung || r0.nha || r0.tra || r0.combo || r0.sdt || r0.tien != null || Object.keys(r0.them).length);
+    if (!n) n = r0.ktv;
+    for (i = 0; !n && khac && i < khac.length; i++) n = P.timNguoi(khac[i], ds) || P.tachNguoi(khac[i], ds).ktv;
+    /* Nói một câu đủ hết thì giữ lại mọi thứ đã nghe, chỉ hỏi phần còn thiếu. */
+    if (du) {
+      ghep(r0, 'khach'); var tb = ST.bao || ''; ST.bao = '';
+      if (n) { datKTV(n); return tiep('Người làm: ' + n + '. ' + tb); }
+      ST.cau = 'Em đã giữ lại: ' + daNghe(ST.k) + '. ' + (r0.ktvLa ? 'Người làm em nghe là “' + r0.ktvLa + '”, không khớp ai trong danh sách. ' : '') + 'Chỉ còn thiếu người làm. Anh bấm hoặc nói tên người làm.'; return ve();
+    }
+    if (!n) { ST.cau = 'Em chưa nhận ra tên người làm. Anh nói lại một trong các tên: ' + ds.join(', ') + '. Hoặc bấm vào tên ở bên dưới.'; return ve(); }
     return chonKTV(n);
   }
   if (b === 'khach' && l === 'het' && !ST.k.ten && !ST.k.chinh) b = 'tiep';
@@ -273,6 +308,7 @@ GK.nhan = function (t, khac) {
     }
   }
   if (r.ktv && r.ktv !== ST.ktv && b !== 'ten') ST.ktv = r.ktv;
+  if (!r.ktv && r.ktvLa) { ghep(r, b); ST.bao = ''; ST.ktv = ''; ST.buoc = 'ktv'; ST.cau = 'Em đã giữ lại: ' + daNghe(ST.k) + '. Người làm em nghe là “' + r.ktvLa + '”, không khớp ai trong danh sách. Chỉ còn thiếu người làm. Anh bấm hoặc nói tên người làm.'; return ve(); }
   if (b === 'tra' && !r.tra && !r.combo) { ST.cau = 'Em chưa nghe rõ. ' + hoi('tra'); return ve(); }
   if (b === 'ck' && r.tien == null) { ST.cau = 'Em chưa nghe ra số tiền. ' + hoi('ck'); return ve(); }
   if (b === 'tomtat' && r.ten && !/tên/.test(r.goc.toLowerCase())) r.ten = '';
@@ -280,8 +316,15 @@ GK.nhan = function (t, khac) {
   var bao = ST.bao || ''; ST.bao = '';
   tiep((b === 'tomtat' ? 'Em đã sửa. ' : '') + bao);
 };
+function datKTV(n) { ST.ktv = n; try { localStorage.setItem('tt_gk_ktv', n); } catch (e) {} }
+function coKhach(k) { return !!(k.ten || k.chinh || k.chungHoi || k.tra || k.combo || k.sdt || k.tien != null || Object.keys(k.them).length); }
+function daNghe(k) {
+  var a = []; if (k.ten) a.push('khách ' + k.ten); if (k.chinh) a.push(thuong(moTaDV(k))); else THU_THEM.forEach(function (x) { if (k.them[x]) a.push(TEN_THEM[x]); });
+  if (k.combo) a.push('combo'); if (k.tra) a.push(k.tra === 'tm' ? 'tiền mặt' : k.tra === 'ck' ? 'chuyển khoản' : 'cả tiền mặt và chuyển khoản'); if (k.sdt) a.push('số điện thoại ' + H.docSDT(k.sdt)); return a.join(', ');
+}
 function chonKTV(n) {
-  ST.ktv = n; try { localStorage.setItem('tt_gk_ktv', n); } catch (e) {}
+  datKTV(n);
+  if (coKhach(ST.k)) { ST.nghe = ''; return tiep('Người làm: ' + n + '.'); }
   dat('khach', 'Chào ' + n + '. Hôm nay ' + n + ' đã ghi ' + demKhach(n) + ' khách trong sổ. ' + chuBang());
 }
 GK.chonKTV = function (n) { if (ST && !ST.dang) chonKTV(n); };
