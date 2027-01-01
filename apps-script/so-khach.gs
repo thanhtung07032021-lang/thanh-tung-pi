@@ -184,10 +184,12 @@ function noiTelegram() {
   if (!kq.ok) { Logger.log('Telegram không nhận mã bot.'); return; }
   var ds = {}; kq.result.forEach(function (u) { var c = (u.message || u.my_chat_member || {}).chat; if (c && /group/.test(c.type)) { ds[c.id] = c.title; if (u.message && u.message.migrate_to_chat_id) delete ds[c.id]; } });
   var ma = Object.keys(ds);
-  if (ma.length !== 1) { Logger.log(ma.length ? 'Bot đang ở nhiều nhóm: ' + ma.map(function (i) { return ds[i]; }).join('; ') : 'Chưa thấy nhóm nào. Nhắn một tin trong nhóm rồi chạy lại.'); return; }
+  // Chưa có nhóm thì nối khung chat riêng của người đã bấm Bắt đầu với bot. Xem tên trong nhật ký để chắc đúng người.
+  if (!ma.length) { kq.result.forEach(function (u) { var c = (u.message || {}).chat; if (c && c.type === 'private') ds[c.id] = 'khung chat riêng của ' + [c.first_name, c.last_name].filter(Boolean).join(' '); }); ma = Object.keys(ds); }
+  if (ma.length !== 1) { Logger.log(ma.length ? 'Bot thấy nhiều nơi, chưa nối: ' + ma.map(function (i) { return ds[i]; }).join('; ') : 'Chưa thấy nhóm hay người nào. Bấm Bắt đầu với bot rồi chạy lại.'); return; }
   PropertiesService.getScriptProperties().setProperty('TG_CHAT', ma[0]);
-  var g = goiTelegram('sendMessage', { chat_id: ma[0], text: 'Đã nối sổ khách Thanh Tùng. Từ giờ có khách mới ghi vào sổ, nhóm này sẽ báo.' });
-  Logger.log(g && g.ok ? 'Đã nối nhóm: ' + ds[ma[0]] : 'Chưa gửi được tin thử.');
+  var g = goiTelegram('sendMessage', { chat_id: ma[0], text: 'Đã nối sổ khách Thanh Tùng. Từ giờ có khách mới ghi vào sổ, bot sẽ báo ở đây.' });
+  Logger.log(g && g.ok ? 'Đã nối: ' + ds[ma[0]] : 'Chưa gửi được tin thử.');
 }
 
 function doGet(e) {
