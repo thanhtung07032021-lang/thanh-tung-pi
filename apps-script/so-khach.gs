@@ -1,5 +1,5 @@
 /**
- * Sổ khách Thanh Tùng (bản 3.8.3) - nhận dữ liệu từ Màn hình nhân viên (app và web), ghi vào Google Sheet sổ khách.
+ * Sổ khách Thanh Tùng (bản 3.9.1) - nhận dữ liệu từ Màn hình nhân viên (app và web), ghi vào Google Sheet sổ khách.
  * Chỉ nhận khi người gửi là nhân viên đã xác nhận email hoặc chủ cơ sở (kiểm bằng Firebase).
  * Mọi yêu cầu đi bằng POST, mã đăng nhập nằm trong nội dung, không nằm trong địa chỉ web.
  * lenh: 'doc' đọc sổ một ngày; 'xoa' xóa một dòng; không có lenh là ghi mới hoặc sửa dòng (có dong).
@@ -9,6 +9,8 @@
  * Bản 3.8.1: thư báo nhờ dự án "Nhận lịch app Thanh Tùng" gửi giùm (dự án đó đã có quyền gửi thư), nên dự án này không cần quyền gửi thư.
  * Bản 3.8.2: không cần khóa. Sổ khách chỉ báo cho Nhận lịch ngày và số dòng vừa ghi; Nhận lịch tự đọc dòng đó trong sổ rồi gửi thư.
  *   Để Nhận lịch tìm được tệp của các tháng sau, Sổ khách ghi tháng và mã tệp vào trang ẩn _SoThang của tệp mẫu tháng 12/2026.
+ * Bản 3.9.1 (anh Tùng chọn 01/01/2027): khách mới thì báo thêm vào nhóm Telegram: tên, dịch vụ, người làm, tiền. Không gửi số điện thoại, bệnh lý, ghi chú riêng.
+ *   Mã bot (TG_TOKEN) và mã nhóm (TG_CHAT) chỉ nằm trong Thuộc tính tập lệnh, không ghi vào tệp này. Chưa có mã thì bỏ qua, sổ vẫn chạy. Nối nhóm: chạy noiTelegram một lần.
  * Mỗi tháng một file: tháng mới chưa có file thì tự chép từ file tháng 12/2026 và xóa dữ liệu cũ.
  *
  * Bản chép lưu trong kho. Bản đang chạy nằm trong dự án Apps Script "So khach Thanh Tung ban 3.6" trên Drive của chủ cơ sở.
@@ -152,6 +154,42 @@ function baoChu(ngay, dong) {
   } catch (e) {}
 }
 
+/* Bản 3.9.1: báo khách mới vào nhóm Telegram. Lỗi hay chưa nối thì bỏ qua, sổ vẫn ghi. */
+var TEN_THEM = { gtm: 'Giãn tĩnh mạch', dienxung: 'Điện xung', giachoi: 'Giác hơi', dsh: 'Điện sinh học' };
+function tinKhachMoi(d, gio) {
+  // Ghi chú có thể chứa chuyện riêng của khách, nên chỉ lấy phần đầu khi đúng là tên dịch vụ.
+  var dv = [], dau = String(d.ghichu || '').split('.')[0].trim();
+  if (+d.dichvu) dv.push(/^(Bấm huyệt|Hỗ trợ điều trị|Châm cứu|Vật lý trị liệu|Dịch vụ (làm )?tại nhà)[^0-9,;:]{0,50}$/.test(dau) ? dau : 'Dịch vụ chính');
+  Object.keys(TEN_THEM).forEach(function (k) { if (+d[k]) dv.push(TEN_THEM[k] + (+d[k] > 1 ? ' ' + (+d[k]) + ' lần' : '')); });
+  var tm = +d.tm || 0, ck = +d.ck || 0, tien = [];
+  if (tm) tien.push(tm + ' nghìn tiền mặt'); if (ck) tien.push(ck + ' nghìn chuyển khoản');
+  if (+d.combo) tien.unshift('Combo, đã trả trước');
+  return 'Khách mới, ' + gio + '\n' + String(d.ten).slice(0, 60) + '\n' + (dv.join(', ') || 'Chưa ghi dịch vụ') + '\n' + (d.nv ? 'Người làm: ' + String(d.nv).slice(0, 40) : 'Chưa chọn người làm') + '\n' + (tien.join(', ') || 'Chưa ghi tiền');
+}
+function goiTelegram(ten, du) {
+  var ma = PropertiesService.getScriptProperties().getProperty('TG_TOKEN'); if (!ma) return null;
+  var r = UrlFetchApp.fetch('https://api.telegram.org/bot' + ma.trim() + '/' + ten, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify(du || {}) });
+  return JSON.parse(r.getContentText());
+}
+function baoTelegram(d) {
+  try {
+    var nhom = PropertiesService.getScriptProperties().getProperty('TG_CHAT'); if (!nhom) return;
+    goiTelegram('sendMessage', { chat_id: nhom, text: tinKhachMoi(d, Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'HH:mm')) });
+  } catch (e) {}
+}
+/* Chạy tay một lần, sau khi đã thêm bot vào nhóm và nhắn một tin trong nhóm. Chỉ nhận khi bot thấy đúng một nhóm. */
+function noiTelegram() {
+  var kq; try { kq = goiTelegram('getUpdates', { allowed_updates: ['message', 'my_chat_member'] }); } catch (e) { Logger.log('Không gọi được Telegram.'); return; }
+  if (!kq) { Logger.log('Chưa có TG_TOKEN.'); return; }
+  if (!kq.ok) { Logger.log('Telegram không nhận mã bot.'); return; }
+  var ds = {}; kq.result.forEach(function (u) { var c = (u.message || u.my_chat_member || {}).chat; if (c && /group/.test(c.type)) { ds[c.id] = c.title; if (u.message && u.message.migrate_to_chat_id) delete ds[c.id]; } });
+  var ma = Object.keys(ds);
+  if (ma.length !== 1) { Logger.log(ma.length ? 'Bot đang ở nhiều nhóm: ' + ma.map(function (i) { return ds[i]; }).join('; ') : 'Chưa thấy nhóm nào. Nhắn một tin trong nhóm rồi chạy lại.'); return; }
+  PropertiesService.getScriptProperties().setProperty('TG_CHAT', ma[0]);
+  var g = goiTelegram('sendMessage', { chat_id: ma[0], text: 'Đã nối sổ khách Thanh Tùng. Từ giờ có khách mới ghi vào sổ, nhóm này sẽ báo.' });
+  Logger.log(g && g.ok ? 'Đã nối nhóm: ' + ds[ma[0]] : 'Chưa gửi được tin thử.');
+}
+
 function doGet(e) {
   return traVe({ ok: false, loi: 'Bạn cập nhật app hoặc tải lại trang web để dùng sổ bản mới.' });
 }
@@ -215,7 +253,7 @@ function doPost(e) {
     o2.setNote((cu ? cu + '\n' : '') + (d.dong ? 'Sửa bởi ' : 'Ghi bởi ') + nguoi + ' lúc ' + luc);
     SpreadsheetApp.flush();
     var dsMoi = docNgay(sh);
-    if (!d.dong && +d.bao === 1) baoChu(d.ngay, dong);
+    if (!d.dong && +d.bao === 1) { baoTelegram(d); baoChu(d.ngay, dong); }
     if (!LA_QL && d.ngay < homNay) {
       var minh2 = String(d.nv || '').trim().toLowerCase();
       return traVe({ ok: true, dong: dong, trang: t.ten, rieng: 1, ds: dsMoi.filter(function (r) { return minh2 && String(r.nv).trim().toLowerCase() === minh2; }) });
